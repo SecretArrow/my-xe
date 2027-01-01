@@ -146,11 +146,13 @@ public final class WalletStore {
         return e;
     }
 
-    /** Replaces the wallet at the given list position (after rename). */
+    /** Replaces the wallet at the given list position (after rename) with a new entry object so list diffs detect the change. */
     public synchronized void rename(int position, String newName) {
         List<WalletEntry> all = load();
         if (position < 0 || position >= all.size()) return;
-        all.get(position).name = newName;
+        WalletEntry renamed = WalletEntry.fromJson(all.get(position).toJson());
+        renamed.name = newName;
+        all.set(position, renamed);
         save();
     }
 
