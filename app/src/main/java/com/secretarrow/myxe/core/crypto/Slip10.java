@@ -27,7 +27,8 @@ public final class Slip10 {
         }
 
         public Node deriveHardened(int index) {
-            if (index < 0 || index >= 0x80000000) {
+            // int cannot hold values >= 2^31 as positive numbers: any negative value is out of range
+            if (index < 0) {
                 throw new IllegalArgumentException("invalid hardened derivation index");
             }
             byte[] data = new byte[37];

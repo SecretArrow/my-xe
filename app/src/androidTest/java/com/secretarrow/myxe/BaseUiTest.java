@@ -39,6 +39,7 @@ abstract class BaseUiTest {
     @Before
     public void launch() {
         WalletStore.get(InstrumentationRegistry.getInstrumentation().getTargetContext()).replaceAll(new ArrayList<>());
+        com.secretarrow.myxe.core.log.LogStore.get(InstrumentationRegistry.getInstrumentation().getTargetContext()).clear();
         scenario = ActivityScenario.launch(MainActivity.class);
     }
 
