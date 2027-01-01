@@ -200,4 +200,5 @@
     <string name="log_count">%1$d entri</string>
     <string name="ip_line">IP: %1$s → %2$s</string>
     <string name="stat_zero">0</string>
+    <string name="round_label">putaran %1$d</string>
 </resources>

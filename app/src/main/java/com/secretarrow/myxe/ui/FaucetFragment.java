@@ -128,7 +128,7 @@ public final class FaucetFragment extends RunFragment {
             default:
                 status = AirplaneAccessibilityService.isRunning() ? getString(R.string.perm_service_running) : "layanan aksesibilitas belum aktif (lihat Setelan → Izin)";
         }
-        tvMethodHint.setText(m.label + " · " + status);
+        tvMethodHint.setText(getString(R.string.airplane_method_unavailable, m.label, status));
     }
 
     @Override

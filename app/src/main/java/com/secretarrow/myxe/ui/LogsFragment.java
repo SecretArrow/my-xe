@@ -111,7 +111,7 @@ public final class LogsFragment extends Fragment implements LogStore.Listener, L
         Collections.reverse(sorted); // newest first
         adapter.submit(sorted);
         emptyState.setVisibility(sorted.isEmpty() ? View.VISIBLE : View.GONE);
-        tvCount.setText(sorted.size() + " entri");
+        tvCount.setText(getString(R.string.log_count, sorted.size()));
     }
 
     private void export(Uri uri) {
