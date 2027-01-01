@@ -98,7 +98,7 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         refreshList();
-        if (lastBalanceRefresh == 0) refreshBalances();
+        refreshBalances();
     }
 
     @Override
@@ -328,21 +328,24 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
                 return;
             }
             dialog.getButton(-1).setEnabled(false);
-            io.execute(() -> {
+            BusyDialog busy = BusyDialog.show(this, getString(R.string.busy_importing), false);
+            tasks.execute(() -> {
                 try {
                     WalletEntry e = store.addFromPhrase(phrase, etName.getText() == null ? "" : etName.getText().toString(), password);
                     LogStore.get(requireContext()).add(LogEntry.of(LogLevel.SUCCESS, LogCategory.WALLET, "Wallet diimpor", e.name + " dari recovery phrase")
                             .wallet(e.index, e.name, e.address));
-                    if (isAdded()) requireActivity().runOnUiThread(() -> {
+                    onUi(() -> {
                         dialog.dismiss();
                         refreshBalances();
                     });
                 } catch (Throwable ex) {
-                    if (isAdded()) requireActivity().runOnUiThread(() -> {
+                    busy.dismiss();
+                    onUi(() -> {
                         dialog.getButton(-1).setEnabled(true);
                         tilPhrase.setError(ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
                     });
                 }
+                busy.dismiss();
             });
         }));
         dialog.show();
