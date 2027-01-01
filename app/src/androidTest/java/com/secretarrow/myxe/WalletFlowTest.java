@@ -40,7 +40,7 @@ public class WalletFlowTest extends BaseUiTest {
         // details dialog shows the address
         onView(allOf(withId(R.id.tv_name), withText("wallet-1"), isDisplayed())).perform(click());
         onView(withText(R.string.wallet_details_title)).check(matches(isDisplayed()));
-        onView(withText(all.get(0).address)).check(matches(isDisplayed()));
+        onView(allOf(withText(all.get(0).address), isDisplayed())).check(matches(isDisplayed()));
         onView(withText(R.string.action_close)).perform(click());
     }
 
@@ -71,14 +71,15 @@ public class WalletFlowTest extends BaseUiTest {
         tab(R.id.nav_wallets);
         onView(withId(R.id.fab_add)).perform(click());
         onView(withText(R.string.wallet_action_import_phrase)).perform(click());
-        String phrase = String.join(" ", java.util.Collections.nCopies(23, "abandon")) + " about";
+        // valid BIP39 vector for 256 bits of zero entropy (checksum word is "art")
+        String phrase = String.join(" ", java.util.Collections.nCopies(23, "abandon")) + " art";
         onView(withId(R.id.et_phrase)).perform(replaceText(phrase), closeSoftKeyboard());
         onView(withText(R.string.import_button)).perform(click());
         waitFor(() -> WalletStore.get(InstrumentationRegistry.getInstrumentation().getTargetContext()).count() == 1, 30000);
         WalletEntry e = WalletStore.get(InstrumentationRegistry.getInstrumentation().getTargetContext()).load().get(0);
         e.verify();
         assertEquals(phrase, e.recoveryPhrase);
-        onView(withId(R.id.list)).check(matches(hasMinimumChildCount(1)));
+        onView(shown(R.id.list)).check(matches(hasMinimumChildCount(1)));
     }
 
     @Test public void chipLabelsReflectSeedAvailability() {

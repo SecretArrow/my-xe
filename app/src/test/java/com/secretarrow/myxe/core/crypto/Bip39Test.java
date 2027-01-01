@@ -45,6 +45,12 @@ public class Bip39Test {
         assertEquals(V.get("seedAbandonPass").getAsString(), Hex.encode(Bip39.seed(allAbandon, "TREZOR")));
     }
 
+    @Test public void zeroEntropyVectorHasArtAsChecksumWord() {
+        String valid = String.join(" ", java.util.Collections.nCopies(23, "abandon")) + " art";
+        assertNull(Bip39.validate(valid));
+        assertNotNull(Bip39.validate(String.join(" ", java.util.Collections.nCopies(23, "abandon")) + " about"));
+    }
+
     @Test public void normalizeLowercasesAndCollapsesWhitespace() {
         assertEquals("abandon ability", Bip39.normalize("  ABANDON\t\n  Ability  "));
     }

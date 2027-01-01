@@ -37,7 +37,7 @@ public class PowTest {
         assertEquals(send.get("powValue").getAsString(), Pow.powHash(nonce, hash).toString());
     }
 
-    @Test public void solveFindsNonceAboveDifficulty() throws Exception {
+    @Test(timeout = 60000) public void solveFindsNonceAboveDifficulty() throws Exception {
         byte[] hash = new byte[32];
         hash[0] = 7;
         BigInteger difficulty = new BigInteger("ffff000000000000", 16);
@@ -46,7 +46,7 @@ public class PowTest {
         assertEquals(BigInteger.ZERO, Pow.solve(hash, BigInteger.ZERO, null, (java.util.function.BooleanSupplier) () -> false));
     }
 
-    @Test(expected = Pow.Cancelled.class)
+    @Test(timeout = 60000, expected = Pow.Cancelled.class)
     public void solveHonoursCancel() throws Exception {
         java.util.concurrent.atomic.AtomicBoolean cancel = new java.util.concurrent.atomic.AtomicBoolean(false);
         Pow.solve(new byte[32], new BigInteger("ffffffffffffffff", 16), attempts -> cancel.set(true), cancel::get);

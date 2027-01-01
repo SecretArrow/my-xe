@@ -29,7 +29,7 @@ public class MainNavigationTest extends BaseUiTest {
         onView(allOf(withId(R.id.btn_start), isDisplayed())).check(matches(isDisplayed()));
         onView(allOf(withText(R.string.faucet_state_idle), isDisplayed())).check(matches(isDisplayed()));
         onView(allOf(withId(R.id.et_requests), isDisplayed())).check(matches(isDisplayed()));
-        onView(withId(R.id.rb_root)).check(matches(isDisplayed()));
+        onView(allOf(withId(R.id.rb_root), isDisplayed())).perform(scrollTo()).check(matches(isDisplayed()));
     }
 
     @Test public void sendScreenRendersConfig() {
@@ -48,6 +48,6 @@ public class MainNavigationTest extends BaseUiTest {
     @Test public void settingsScreenListsPermissions() {
         tab(R.id.nav_settings);
         onView(withText(R.string.perm_notifications)).perform(scrollTo()).check(matches(isDisplayed()));
-        onView(withId(R.id.btn_save)).check(matches(isDisplayed()));
+        onView(withId(R.id.btn_save)).perform(scrollTo()).check(matches(isDisplayed()));
     }
 }
