@@ -26,7 +26,7 @@ public class XeApiTest {
             return this;
         }
 
-        @Override public Http.Result execute(String method, String url, String json) {
+        @Override public Http.Result execute(String method, String url, String json) throws IOException {
             calls.add(method + " " + url + (json == null ? "" : " " + json));
             Http.Result r = results.poll();
             if (r == null) throw new IOException("no scripted response");
