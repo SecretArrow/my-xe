@@ -127,6 +127,42 @@ public final class WalletStore {
         return created;
     }
 
+    /**
+     * Appends a batch of already-built entries (indexes/names assigned by the caller, e.g.
+     * {@link com.secretarrow.myxe.core.work.WalletFactory}) and persists the file exactly once —
+     * the bulk-create path's checkpoint save. Entries are added as-is (no re-assignment).
+     */
+    public synchronized void addAll(java.util.Collection<WalletEntry> entries) {
+        if (entries == null || entries.isEmpty()) return;
+        load();
+        cache.addAll(entries);
+        save();
+    }
+
+    /**
+     * Replaces existing entries with the given replacement entries, matched by address (the
+     * entry keeps its list position; used by the Transfer import's OVERWRITE duplicates strategy).
+     * Unmatched replacements are ignored. Persists once; returns the number of updated entries.
+     */
+    public synchronized int updateEntries(java.util.Collection<WalletEntry> replacements) {
+        if (replacements == null || replacements.isEmpty()) return 0;
+        load();
+        int updated = 0;
+        for (WalletEntry r : replacements) {
+            if (r == null || r.address == null) continue;
+            for (int i = 0; i < cache.size(); i++) {
+                WalletEntry cur = cache.get(i);
+                if (cur != null && r.address.equals(cur.address)) {
+                    cache.set(i, r);
+                    updated++;
+                    break;
+                }
+            }
+        }
+        if (updated > 0) save();
+        return updated;
+    }
+
     /** Appends a single wallet (e.g. imported from a recovery phrase). */
     public synchronized WalletEntry addFromPhrase(String phrase, String name, String password) {
         List<WalletEntry> existing = load();

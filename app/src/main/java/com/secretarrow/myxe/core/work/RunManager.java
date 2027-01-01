@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.secretarrow.myxe.R;
 import com.secretarrow.myxe.core.log.LogEntry;
 import com.secretarrow.myxe.core.log.LogStore;
 import com.secretarrow.myxe.core.wallet.WalletStore;
@@ -153,7 +154,7 @@ public final class RunManager implements EngineListener {
             state = State.PAUSED;
             RunProgress p = lastProgress.copy();
             p.phase = RunProgress.Phase.PAUSED;
-            p.message = "Dijeda";
+            p.message = context.getString(R.string.faucet_state_paused);
             lastProgress = p;
             dispatchProgress(p);
             dispatchState();

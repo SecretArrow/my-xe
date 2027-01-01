@@ -153,43 +153,12 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Actions -->
-        <LinearLayout
+        <!-- Actions: shared 2x2 run controls (Mulai | Jeda / Lanjutkan | Berhenti) -->
+        <include
+            layout="@layout/fragment_run"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_start"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1.4"
-                app:icon="@drawable/ic_play"
-                android:text="@string/action_start" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_pause"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                app:icon="@drawable/ic_pause"
-                android:enabled="false"
-                android:text="@string/action_pause" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_stop"
-                style="@style/Widget.MyXe.Button.Error"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                app:icon="@drawable/ic_stop"
-                android:enabled="false"
-                android:text="@string/action_stop" />
-        </LinearLayout>
+            android:layout_marginTop="16dp" />
 
         <!-- Config card -->
         <com.google.android.material.card.MaterialCardView

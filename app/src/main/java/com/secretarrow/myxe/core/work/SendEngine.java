@@ -4,6 +4,7 @@ import android.content.Context;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.secretarrow.myxe.R;
 import com.secretarrow.myxe.core.block.Blocks;
 import com.secretarrow.myxe.core.crypto.Ed25519KeyPair;
 import com.secretarrow.myxe.core.crypto.Pow;
@@ -14,6 +15,7 @@ import com.secretarrow.myxe.core.log.LogStore;
 import com.secretarrow.myxe.core.net.ApiException;
 import com.secretarrow.myxe.core.net.Http;
 import com.secretarrow.myxe.core.net.RateLimitedException;
+import com.secretarrow.myxe.core.net.Ua;
 import com.secretarrow.myxe.core.net.XeApi;
 import com.secretarrow.myxe.core.wallet.WalletEntry;
 import com.secretarrow.myxe.core.wallet.WalletStore;
@@ -51,8 +53,13 @@ public final class SendEngine extends Engine {
     private final String asset;
     private final Http http;
     private final XeApi api;
+    /** Lanjut hanya setelah sukses (auto_next_on_success): verify every tx on-chain before counting it. */
+    private final boolean autoNext;
+    /** Per-action wall-clock deadline in ms (action_max_seconds or the 120 s automatic value). */
+    private final long actionDeadlineMs;
     private final AtomicBoolean stop = new AtomicBoolean(false);
     private final Map<Integer, WalletResult> results = Collections.synchronizedMap(new HashMap<>());
+    private final PauseGate gate = new PauseGate();
 
     /** Per-wallet summary (port of the worker "done" message). */
     public static final class WalletResult {
@@ -77,7 +84,55 @@ public final class SendEngine extends Engine {
         List<String> proxies = config.proxyEnabled() ? config.proxyLines() : new ArrayList<>();
         this.http = Http.create(config.userAgent(), REQUEST_TIMEOUT_MS, proxies);
         this.api = new XeApi(http, config.baseUrl(), config.faucetUrl(), asset);
+        this.autoNext = config.autoNextOnSuccess();
+        long actionSeconds = config.actionMaxSeconds() > 0 ? config.actionMaxSeconds() : AppConfig.ACTION_TIMEOUT_AUTO_SECONDS;
+        this.actionDeadlineMs = actionSeconds * 1000L;
         progress.type = RunType.SEND;
+    }
+
+    @Override
+    void pause() {
+        super.pause();
+        gate.pause();
+    }
+
+    @Override
+    void resume() {
+        super.resume();
+        gate.resume();
+    }
+
+    /**
+     * Pause boundary: while the run is paused, reports {@link RunProgress.Phase#PAUSED} with the
+     * paused message and blocks (a cancel or the rate-limit stop still breaks out immediately);
+     * on resume the previous phase and message are restored and the worker continues exactly
+     * where it was. Returns false when the run was cancelled/stopped or interrupted meanwhile.
+     */
+    private boolean pausePoint() {
+        if (cancelled || stop.get()) return false;
+        if (!gate.isPaused()) return true;
+        RunProgress.Phase phase = progress.phase;
+        String message = progress.message;
+        update(RunProgress.Phase.PAUSED, context.getString(R.string.run_paused_message));
+        gate.awaitIfPaused();
+        if (cancelled || stop.get() || Thread.currentThread().isInterrupted()) return false;
+        update(phase, message);
+        return true;
+    }
+
+    /** Pause-aware delay (100ms steps): blocks with the paused status shown while the run is paused. */
+    private boolean pauseSleep(long ms) {
+        long until = System.currentTimeMillis() + ms;
+        while (System.currentTimeMillis() < until) {
+            if (!pausePoint()) return false;
+            try {
+                Thread.sleep(Math.max(1L, Math.min(100L, until - System.currentTimeMillis())));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        return !cancelled;
     }
 
     @Override
@@ -112,7 +167,8 @@ public final class SendEngine extends Engine {
         log(LogLevel.INFO, LogCategory.SEND, "Send dimulai", "Base URL " + config.baseUrl() + " | asset " + asset
                 + " | jumlah per tx " + formatPct(MIN_SEND_PCT_BPS) + "-" + formatPct(MAX_SEND_PCT_BPS) + " dari saldo (acak)"
                 + " | tx per wallet " + range + " | penerima 1-" + maxPool + " wallet acak | concurrency " + concurrency
-                + " | delay " + (delaySeconds > 0 ? (delaySeconds - 5) + "-" + (delaySeconds + 5) + " detik" : "0"));
+                + " | delay " + (delaySeconds > 0 ? (delaySeconds - 5) + "-" + (delaySeconds + 5) + " detik" : "0")
+                + " | aksi maks " + (actionDeadlineMs / 1000) + "s | auto-next " + (autoNext ? "ya" : "tidak"));
         update(RunProgress.Phase.PREPARING, "Menyiapkan…");
 
         List<String> targets = new ArrayList<>();
@@ -124,6 +180,7 @@ public final class SendEngine extends Engine {
             final int idx = i;
             futures.add(pool.submit(() -> {
                 if (stop.get() || cancelled) return;
+                if (!pausePoint()) return; // pause before each wallet iteration
                 try {
                     WalletResult r = processWallet(w, targets, maxPool);
                     results.put(idx, r);
@@ -207,6 +264,8 @@ public final class SendEngine extends Engine {
         WalletResult state = new WalletResult();
         state.status = "done";
         String name = w.name == null ? "wallet-" + (w.index + 1) : w.name;
+        // Every wallet-scoped API call uses the wallet's deterministic user agent.
+        String ua = Ua.forWallet(w.address);
         int target = drawTarget();
         progress.walletIndex = Math.max(progress.walletIndex, w.index);
         log(LogLevel.INFO, LogCategory.SEND, "[" + name + "] mulai", w.address + " | target " + target + " tx").wallet(w.index, name, w.address);
@@ -214,7 +273,7 @@ public final class SendEngine extends Engine {
         Ed25519KeyPair kp = Ed25519KeyPair.fromSeed(com.secretarrow.myxe.core.crypto.Hex.decode(w.seedHex, 32));
         if (!kp.addressHex.equals(w.address)) throw new IllegalStateException("seed_hex does not match wallet address");
 
-        JsonObject node = api.getNode();
+        JsonObject node = api.getNode(); // non-wallet call: keeps the configured user agent
         String networkId;
         JsonElement id = node.get("network_id");
         if (id == null || id.isJsonNull() || id.getAsString().isEmpty()) throw new IllegalStateException("could not read network_id from /api/node");
@@ -226,17 +285,18 @@ public final class SendEngine extends Engine {
         BigInteger sendable = BigInteger.ZERO;
 
         // (balance, frontier) refresh
-        XeApi.ChainTail tail = api.getChainTail(w.address);
-        XeApi.Balances bal = api.getBalance(w.address);
+        XeApi.ChainTail tail = api.getChainTail(w.address, ua);
+        XeApi.Balances bal = api.getBalance(w.address, ua);
         rawBalance = bal.balance;
         sendable = bal.spendable;
         frontier = tail.frontier;
 
         // 1) claim pending receives (faucet grants)
-        List<XeApi.PendingSend> pending = api.getPending(w.address);
+        List<XeApi.PendingSend> pending = api.getPending(w.address, ua);
         if (!pending.isEmpty()) log(LogLevel.INFO, LogCategory.SEND, "[" + name + "] receive", "mengklaim " + pending.size() + " pending receive…").wallet(w.index, name, w.address);
         for (XeApi.PendingSend p : pending) {
             if (stop.get() || cancelled) break;
+            if (!pausePoint()) break; // pause before each receive claim
             if (p.sendHash == null || p.amount.signum() <= 0) {
                 log(LogLevel.WARN, LogCategory.SEND, "[" + name + "] receive", "pending tidak valid, dilewati").wallet(w.index, name, w.address);
                 continue;
@@ -245,11 +305,11 @@ public final class SendEngine extends Engine {
                 String pAsset = p.asset == null ? asset : p.asset;
                 long start = System.currentTimeMillis();
                 Blocks.Built b = Blocks.buildReceive(kp, networkId, frontier, rawBalance, pAsset, p.sendHash, p.amount, difficulty, cancelledFlag());
-                JsonObject res = api.postBlock("/api/blocks/receive", b.json);
+                JsonObject res = api.postBlock("/api/blocks/receive", b.json, ua);
                 String h = str(res, "hash");
                 if (h == null || h.isEmpty()) h = str(res, "Hash");
                 if (h != null && !h.isEmpty()) frontier = h;
-                else frontier = api.getChainTail(w.address).frontier;
+                else frontier = api.getChainTail(w.address, ua).frontier;
                 rawBalance = rawBalance.add(p.amount);
                 state.received++;
                 emit(LogEntry.of(LogLevel.SUCCESS, LogCategory.SEND, "[" + name + "] receive accepted", formatMicro(p.amount) + " " + pAsset
@@ -267,28 +327,34 @@ public final class SendEngine extends Engine {
                 break;
             } catch (Exception e) {
                 log(LogLevel.WARN, LogCategory.SEND, "[" + name + "] receive gagal", String.valueOf(e.getMessage())).wallet(w.index, name, w.address);
-                XeApi.Balances b2 = api.getBalance(w.address);
+                XeApi.Balances b2 = api.getBalance(w.address, ua);
                 rawBalance = b2.balance;
                 sendable = b2.spendable;
-                frontier = api.getChainTail(w.address).frontier;
+                frontier = api.getChainTail(w.address, ua).frontier;
             }
         }
-        bal = api.getBalance(w.address);
+        bal = api.getBalance(w.address, ua);
         rawBalance = bal.balance;
         sendable = bal.spendable;
-        frontier = api.getChainTail(w.address).frontier;
+        frontier = api.getChainTail(w.address, ua).frontier;
 
-        // Wait briefly for received funds to become spendable/finalized.
+        // Wait for received funds to become spendable/finalized, bounded by the per-action deadline.
         if (rawBalance.signum() > 0) {
             long started = System.currentTimeMillis();
-            while (sendable.signum() <= 0 && System.currentTimeMillis() - started < RECEIVE_WAIT_MS && !stop.get() && !cancelled) {
-                sleep(2000);
-                bal = api.getBalance(w.address);
+            long waitLimit = Math.min(RECEIVE_WAIT_MS, actionDeadlineMs);
+            while (sendable.signum() <= 0 && System.currentTimeMillis() - started < waitLimit && !stop.get() && !cancelled) {
+                pauseSleep(2000);
+                bal = api.getBalance(w.address, ua);
                 rawBalance = bal.balance;
                 sendable = bal.spendable;
             }
             if (sendable.signum() <= 0 && rawBalance.signum() > 0) {
-                log(LogLevel.INFO, LogCategory.SEND, "[" + name + "]", "saldo belum final setelah menunggu; tetap mencoba dengan saldo mentah").wallet(w.index, name, w.address);
+                if (System.currentTimeMillis() - started >= waitLimit && actionDeadlineMs < RECEIVE_WAIT_MS) {
+                    log(LogLevel.WARN, LogCategory.SEND, "[" + name + "] waktu aksi habis",
+                            "waktu aksi habis (" + (actionDeadlineMs / 1000) + "s) menunggu saldo spendable; tetap mencoba dengan saldo mentah").wallet(w.index, name, w.address);
+                } else {
+                    log(LogLevel.INFO, LogCategory.SEND, "[" + name + "]", "saldo belum final setelah menunggu; tetap mencoba dengan saldo mentah").wallet(w.index, name, w.address);
+                }
             }
         }
         if (sendable.signum() <= 0) sendable = rawBalance;
@@ -316,7 +382,7 @@ public final class SendEngine extends Engine {
         int consecutiveFailures = 0;
         while (state.sent < target) {
             if (stop.get() || cancelled) break;
-            if (!awaitResume()) break;
+            if (!pausePoint()) break; // pause before each send attempt
             BigInteger available = sendable.min(rawBalance);
             if (available.signum() <= 0) break;
             int pctBps = randomInt(MIN_SEND_PCT_BPS, MAX_SEND_PCT_BPS + 1);
@@ -330,22 +396,92 @@ public final class SendEngine extends Engine {
             long start = System.currentTimeMillis();
             try {
                 Blocks.Built b = Blocks.buildSend(kp, networkId, frontier, rawBalance, asset, recipient, amount, "", difficulty, cancelledFlag());
-                JsonObject res = api.postBlock("/api/blocks/send", b.json);
+                JsonObject res = api.postBlock("/api/blocks/send", b.json, ua);
                 String h = str(res, "hash");
                 if (h == null || h.isEmpty()) h = str(res, "Hash");
                 if (h == null || h.isEmpty()) throw new IllegalStateException("node response missing block hash");
-                frontier = h;
-                rawBalance = rawBalance.subtract(amount);
-                sendable = sendable.subtract(amount);
-                state.sent++;
-                state.remaining = rawBalance;
-                consecutiveFailures = 0;
-                progress.success = progress.success + 1;
-                emit(LogEntry.of(LogLevel.SUCCESS, LogCategory.SEND, "[" + name + "] tx " + state.sent + "/" + target,
-                        formatMicro(amount) + " " + asset + " (" + formatPct(pctBps) + ") → " + WalletEntry.shortHex(recipient, 8, 6) + "  " + WalletEntry.shortHex(h, 10, 6))
-                        .wallet(w.index, name, w.address)
-                        .detail("Amount", amount.toString(), "Persen", formatPct(pctBps), "Penerima", recipient, "Block hash", h, "Signature", b.signature, "PoW nonce", b.nonce)
-                        .http(200, System.currentTimeMillis() - start));
+                long attemptMs = System.currentTimeMillis() - start;
+                if (attemptMs > actionDeadlineMs) {
+                    // The in-flight HTTP call finished on its own, but the per-action window is over.
+                    state.failed++;
+                    progress.failed = progress.failed + 1;
+                    consecutiveFailures++;
+                    log(LogLevel.WARN, LogCategory.SEND, "[" + name + "] waktu aksi habis (" + state.sent + "/" + target + ")",
+                            "waktu aksi habis (" + (actionDeadlineMs / 1000) + "s)").wallet(w.index, name, w.address)
+                            .detail("Penerima", recipient, "Amount", amount.toString(), "Durasi", formatDuration(attemptMs)).http(200, attemptMs);
+                    try {
+                        XeApi.Balances b2 = api.getBalance(w.address, ua);
+                        rawBalance = b2.balance;
+                        sendable = b2.spendable;
+                        if (sendable.signum() <= 0) sendable = rawBalance;
+                        frontier = api.getChainTail(w.address, ua).frontier;
+                    } catch (RateLimitedException re) {
+                        state.status = "rate_limited";
+                        state.retryAfter = re.retryAfterSeconds;
+                        return state;
+                    } catch (Exception re) {
+                        log(LogLevel.WARN, LogCategory.SEND, "[" + name + "] refresh gagal", String.valueOf(re.getMessage())).wallet(w.index, name, w.address);
+                    }
+                } else if (autoNext) {
+                    // Lanjut hanya setelah sukses: confirm the tx on-chain (balance reflects the
+                    // spend) before counting it.
+                    update(RunProgress.Phase.SENDING, name + ": menunggu konfirmasi tx…");
+                    XeApi.Balances confirmed = awaitSpendReflected(w, ua, rawBalance, amount, start + actionDeadlineMs);
+                    if (confirmed == null) {
+                        if (stop.get() || cancelled) break;
+                        long waited = Math.max(1, (System.currentTimeMillis() - start) / 1000);
+                        state.failed++;
+                        progress.failed = progress.failed + 1;
+                        consecutiveFailures++;
+                        log(LogLevel.WARN, LogCategory.SEND, "[" + name + "] tx tidak terkonfirmasi (" + state.sent + "/" + target + ")",
+                                "aksi tidak terkonfirmasi dalam " + waited + "s").wallet(w.index, name, w.address)
+                                .detail("Penerima", recipient, "Amount", amount.toString(), "Tunggu", waited + "s").http(200, System.currentTimeMillis() - start);
+                        try {
+                            XeApi.Balances b2 = api.getBalance(w.address, ua);
+                            rawBalance = b2.balance;
+                            sendable = b2.spendable;
+                            if (sendable.signum() <= 0) sendable = rawBalance;
+                            frontier = api.getChainTail(w.address, ua).frontier;
+                        } catch (RateLimitedException re) {
+                            state.status = "rate_limited";
+                            state.retryAfter = re.retryAfterSeconds;
+                            return state;
+                        } catch (Exception re) {
+                            log(LogLevel.WARN, LogCategory.SEND, "[" + name + "] refresh gagal", String.valueOf(re.getMessage())).wallet(w.index, name, w.address);
+                        }
+                        if (consecutiveFailures >= 3) {
+                            log(LogLevel.WARN, LogCategory.SEND, "[" + name + "]", "terlalu banyak kegagalan beruntun, wallet dihentikan").wallet(w.index, name, w.address);
+                            break;
+                        }
+                    } else {
+                        frontier = h;
+                        rawBalance = confirmed.balance;
+                        sendable = confirmed.spendable;
+                        if (sendable.signum() <= 0 && rawBalance.signum() > 0) sendable = rawBalance;
+                        state.sent++;
+                        state.remaining = rawBalance;
+                        consecutiveFailures = 0;
+                        progress.success = progress.success + 1;
+                        emit(LogEntry.of(LogLevel.SUCCESS, LogCategory.SEND, "[" + name + "] tx " + state.sent + "/" + target,
+                                formatMicro(amount) + " " + asset + " (" + formatPct(pctBps) + ") → " + WalletEntry.shortHex(recipient, 8, 6) + "  " + WalletEntry.shortHex(h, 10, 6))
+                                .wallet(w.index, name, w.address)
+                                .detail("Amount", amount.toString(), "Persen", formatPct(pctBps), "Penerima", recipient, "Block hash", h, "Signature", b.signature, "PoW nonce", b.nonce)
+                                .http(200, attemptMs));
+                    }
+                } else {
+                    frontier = h;
+                    rawBalance = rawBalance.subtract(amount);
+                    sendable = sendable.subtract(amount);
+                    state.sent++;
+                    state.remaining = rawBalance;
+                    consecutiveFailures = 0;
+                    progress.success = progress.success + 1;
+                    emit(LogEntry.of(LogLevel.SUCCESS, LogCategory.SEND, "[" + name + "] tx " + state.sent + "/" + target,
+                            formatMicro(amount) + " " + asset + " (" + formatPct(pctBps) + ") → " + WalletEntry.shortHex(recipient, 8, 6) + "  " + WalletEntry.shortHex(h, 10, 6))
+                            .wallet(w.index, name, w.address)
+                            .detail("Amount", amount.toString(), "Persen", formatPct(pctBps), "Penerima", recipient, "Block hash", h, "Signature", b.signature, "PoW nonce", b.nonce)
+                            .http(200, attemptMs));
+                }
             } catch (RateLimitedException e) {
                 state.status = "rate_limited";
                 state.retryAfter = e.retryAfterSeconds;
@@ -361,11 +497,11 @@ public final class SendEngine extends Engine {
                 consecutiveFailures++;
                 log(LogLevel.WARN, LogCategory.SEND, "[" + name + "] tx gagal (" + state.sent + "/" + target + ")", msg).wallet(w.index, name, w.address);
                 try {
-                    XeApi.Balances b2 = api.getBalance(w.address);
+                    XeApi.Balances b2 = api.getBalance(w.address, ua);
                     rawBalance = b2.balance;
                     sendable = b2.spendable;
                     if (sendable.signum() <= 0) sendable = rawBalance;
-                    frontier = api.getChainTail(w.address).frontier;
+                    frontier = api.getChainTail(w.address, ua).frontier;
                 } catch (RateLimitedException re) {
                     state.status = "rate_limited";
                     state.retryAfter = re.retryAfterSeconds;
@@ -382,7 +518,7 @@ public final class SendEngine extends Engine {
                 long ms = drawDelayMs();
                 if (ms > 0) {
                     log(LogLevel.INFO, LogCategory.SEND, "[" + name + "]", "jeda " + Math.round(ms / 1000.0) + " detik sebelum tx berikutnya").wallet(w.index, name, w.address);
-                    sleep(ms);
+                    pauseSleep(ms);
                 }
             }
         }
@@ -391,6 +527,27 @@ public final class SendEngine extends Engine {
         log("done".equals(state.status) ? LogLevel.SUCCESS : LogLevel.INFO, LogCategory.SEND, "[" + name + "] " + state.status,
                 "selesai: " + state.sent + " tx sukses, " + state.failed + " gagal, sisa " + formatMicro(state.remaining) + " " + asset).wallet(w.index, name, w.address);
         return state;
+    }
+
+    /**
+     * Polls the sender's balance (per-wallet UA, ~2 s cadence, pause-aware) until it reflects the
+     * send (balance ≤ before − amount) or until the deadline; returns the fresh balances, or null
+     * when the deadline passed without confirmation. Transient lookup failures keep polling.
+     */
+    private XeApi.Balances awaitSpendReflected(WalletEntry w, String ua, BigInteger before, BigInteger amount, long deadlineMs) {
+        BigInteger target = before.subtract(amount);
+        while (!stop.get() && !cancelled) {
+            pauseSleep(2000);
+            if (stop.get() || cancelled) return null;
+            if (System.currentTimeMillis() > deadlineMs) return null;
+            try {
+                XeApi.Balances now = api.getBalance(w.address, ua);
+                if (now.balance.compareTo(target) <= 0) return now;
+            } catch (Exception e) {
+                // transient lookup failure: poll until the deadline
+            }
+        }
+        return null;
     }
 
     private static String joinShort(List<String> list) {

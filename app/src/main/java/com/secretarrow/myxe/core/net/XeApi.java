@@ -81,7 +81,11 @@ public final class XeApi {
     }
 
     private JsonObject getJson(String path) throws IOException, ApiException {
-        Http.Result r = http.get(path.startsWith("http") ? path : baseUrl + path);
+        return getJson(path, null);
+    }
+
+    private JsonObject getJson(String path, String userAgent) throws IOException, ApiException {
+        Http.Result r = http.get(path.startsWith("http") ? path : baseUrl + path, userAgent);
         if (!r.isOk()) {
             throw new ApiException(r.status, "GET " + path + ": HTTP " + r.status + errorSuffix(r.body));
         }
@@ -119,7 +123,11 @@ public final class XeApi {
     // ---- node ----
 
     public JsonObject getNode() throws IOException, ApiException {
-        return getJson("/api/node");
+        return getNode(null);
+    }
+
+    public JsonObject getNode(String userAgent) throws IOException, ApiException {
+        return getJson("/api/node", userAgent);
     }
 
     public String networkId() throws IOException, ApiException {
@@ -143,7 +151,11 @@ public final class XeApi {
     // ---- accounts ----
 
     public Balances getBalance(String address) throws IOException, ApiException {
-        JsonObject j = getJson("/api/accounts/" + address + "/balance");
+        return getBalance(address, null);
+    }
+
+    public Balances getBalance(String address, String userAgent) throws IOException, ApiException {
+        JsonObject j = getJson("/api/accounts/" + address + "/balance", userAgent);
         Balances b = new Balances();
         b.raw = j;
         JsonObject balances = getObject(j, "balances");
@@ -154,14 +166,18 @@ public final class XeApi {
     }
 
     public ChainTail getChainTail(String address) throws IOException, ApiException {
+        return getChainTail(address, null);
+    }
+
+    public ChainTail getChainTail(String address, String userAgent) throws IOException, ApiException {
         String base = "/api/accounts/" + address + "/chain";
-        JsonObject data = getJson(base + "?limit=1");
+        JsonObject data = getJson(base + "?limit=1", userAgent);
         long total = 0;
         JsonElement t = data.get("total");
         if (t != null && t.isJsonPrimitive()) {
             try { total = t.getAsLong(); } catch (Exception ignored) { total = 0; }
         }
-        if (total > 1) data = getJson(base + "?offset=" + (total - 1) + "&limit=1");
+        if (total > 1) data = getJson(base + "?offset=" + (total - 1) + "&limit=1", userAgent);
         ChainTail tail = new ChainTail();
         tail.total = total;
         JsonArray blocks = getArray(data, "blocks");
@@ -175,8 +191,12 @@ public final class XeApi {
     }
 
     public List<PendingSend> getPending(String address) throws IOException, ApiException {
+        return getPending(address, null);
+    }
+
+    public List<PendingSend> getPending(String address, String userAgent) throws IOException, ApiException {
         String path = "/api/pending/" + address;
-        Http.Result r = http.get(baseUrl + path);
+        Http.Result r = http.get(baseUrl + path, userAgent);
         if (!r.isOk()) throw new ApiException(r.status, "GET " + path + ": HTTP " + r.status + errorSuffix(r.body));
         JsonElement el;
         try {
@@ -209,9 +229,14 @@ public final class XeApi {
 
     /** POSTs {"address"} to the faucet; throws RateLimitedException on 429, ApiException on other errors. */
     public JsonObject requestFaucet(String address) throws IOException, ApiException {
+        return requestFaucet(address, null);
+    }
+
+    /** Same as {@link #requestFaucet(String)} with the wallet's user agent (per-wallet UA rotation). */
+    public JsonObject requestFaucet(String address, String userAgent) throws IOException, ApiException {
         JsonObject body = new JsonObject();
         body.addProperty("address", address);
-        Http.Result r = http.post(faucetUrl, body.toString());
+        Http.Result r = http.post(faucetUrl, body.toString(), userAgent);
         if (r.status == 429) {
             long retry = 0;
             if (r.retryAfter != null) {
@@ -230,6 +255,10 @@ public final class XeApi {
             }
             String msg = "rate limited (429)";
             if (retry > 0) msg += " — try again in " + RateLimitedException.formatRetry(retry) + " (" + retry + "s)";
+            // Include the server's own error text so callers can classify the limit kind
+            // (per-address vs per-IP) from the message.
+            String bodyErr = errorOf(r.body);
+            if (bodyErr != null && !bodyErr.isEmpty()) msg += " — " + bodyErr;
             throw new RateLimitedException(retry > 0 ? retry : 0, msg);
         }
         if (!r.isOk()) {
@@ -242,7 +271,11 @@ public final class XeApi {
     // ---- blocks ----
 
     public JsonObject postBlock(String path, String bodyJson) throws IOException, ApiException {
-        Http.Result r = http.post(baseUrl + path, bodyJson);
+        return postBlock(path, bodyJson, null);
+    }
+
+    public JsonObject postBlock(String path, String bodyJson, String userAgent) throws IOException, ApiException {
+        Http.Result r = http.post(baseUrl + path, bodyJson, userAgent);
         if (r.status == 429) {
             long retry = 0;
             if (r.retryAfter != null) {

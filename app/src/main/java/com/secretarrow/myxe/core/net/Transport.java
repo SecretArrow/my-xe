@@ -13,4 +13,14 @@ public interface Transport {
     default Http.Result post(String url, String json) throws IOException {
         return execute("POST", url, json);
     }
+
+    /** Per-request user agent; implementations that do not support it fall back to {@link #get(String)}. */
+    default Http.Result get(String url, String userAgent) throws IOException {
+        return get(url);
+    }
+
+    /** Per-request user agent; implementations that do not support it fall back to {@link #post(String, String)}. */
+    default Http.Result post(String url, String json, String userAgent) throws IOException {
+        return post(url, json);
+    }
 }

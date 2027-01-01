@@ -54,6 +54,12 @@
             android:stopWithTask="false" />
 
         <service
+            android:name=".core.work.WalletOpsService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" />
+
+        <service
             android:name=".accessibility.AirplaneAccessibilityService"
             android:exported="true"
             android:label="@string/accessibility_service_label"

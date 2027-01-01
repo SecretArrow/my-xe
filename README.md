@@ -15,6 +15,18 @@ Porting native Android (**Java murni**, tanpa Kotlin/JavaScript) dari tooling No
 
 - **Dompet**: buat banyak dompet sekaligus, impor dari file `wallets.json` (kompatibel dengan skrip Node & vault browser), impor dari recovery phrase 24 kata, ekspor ke JSON (Storage Access Framework). Format file identik dengan skrip asli (`recovery_phrase`, `seed_hex`, `encrypted_seed`, dst.).
 - **Faucet**: request N kali per wallet dengan jeda, menghormati rate limit (429).
+
+## Apa yang baru di 1.3.0
+
+- **Kontrol proses jeda/lanjut**: tombol Mulai | Jeda / Lanjutkan | Berhenti (grid 2×2) di layar Faucet & Send; proses bisa dijeda dan dilanjutkan tanpa kehilangan posisi, juga dari notifikasi.
+- **Operasi dompet berat di foreground service**: buat massal, impor, ekspor, dan segarkan saldo berjalan di layanan latar depan dengan notifikasi progres (bisa dibatalkan), jadi tetap aman saat aplikasi di latar belakang.
+- **Impor/ekspor baru**: pilih cakupan (semua dompet / hanya yang bersaldo), strategi duplikat (Lewati / Timpa / Ganti nama), dan enkripsi file opsional (AES-256-GCM, kompatibel dengan format vault). Impor menampilkan ringkasan file (jumlah dompet, duplikat, tidak valid) sebelum diterapkan.
+- **User-Agent per wallet otomatis**: setiap wallet memakai UA deterministik (hash dari address — model perangkat & versi Chrome realistis) untuk request faucet, saldo, pending, dan blok; panggilan non-wallet tetap memakai UA dari Setelan.
+- **Opsi "lanjut hanya setelah sukses" + batas waktu per aksi**: setelah respons faucet/sent sukses, keberhasilan diverifikasi on-chain (saldo bertambah / tx terkonfirmasi) sebelum lanjut; setiap aksi dibatasi waktu (default otomatis 120 detik, bisa diatur).
+- **Klasifikasi 429 otomatis**: rate limit diklasifikasikan per-address vs per-IP (dari teks respons, atau dengan mengetes wallet berikutnya). Batasan per-address melewati siklus mode pesawat dan langsung lanjut ke wallet berikutnya; hanya batasan per-IP yang menjalankan siklus mode pesawat.
+- **Default airplane mode lebih cepat**: durasi ON default 3 detik (sebelumnya 8) dan tunggu sinyal default 20 detik (sebelumnya 90).
+
+
 - **Airplane mode**: saat 429 → airplane ON → tunggu → OFF → tunggu sinyal/jaringan (dipastikan dengan HTTP probe ke node) → lanjut ke wallet berikutnya → setelah wallet terakhir kembali ke index 0. Ada opsi memastikan IP publik berubah (mengulang siklus sampai maksimal N kali).
   - **Root (su)** — `settings put global airplane_mode_on` + broadcast melalui `su`.
   - **ADB / WRITE_SECURE_SETTINGS** — tanpa root: `adb shell pm grant com.secretarrow.myxe android.permission.WRITE_SECURE_SETTINGS`.

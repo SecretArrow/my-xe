@@ -14,6 +14,8 @@ public final class AppConfig {
     public static final String DEFAULT_FAUCET_URL = "https://ldn.test.network/faucet/request";
     public static final String DEFAULT_ASSET = "XE";
     public static final int DEFAULT_FAUCET_DELAY_MS = 3000;
+    /** Effective per-action timeout when {@code action_max_seconds} = 0 (otomatis). */
+    public static final int ACTION_TIMEOUT_AUTO_SECONDS = 120;
 
     private static AppConfig instance;
     private final SharedPreferences sp;
@@ -55,8 +57,8 @@ public final class AppConfig {
         if (com.secretarrow.myxe.BuildConfig.LITE && m != AirplaneMethod.ACCESSIBILITY) return AirplaneMethod.ACCESSIBILITY;
         return m;
     }
-    public int airplaneOnSeconds() { return sp.getInt("airplane_on_seconds", 8); }
-    public int networkTimeoutSeconds() { return sp.getInt("network_timeout_seconds", 90); }
+    public int airplaneOnSeconds() { return sp.getInt("airplane_on_seconds", 3); }
+    public int networkTimeoutSeconds() { return sp.getInt("network_timeout_seconds", 20); }
     public boolean requireNewIp() { return sp.getBoolean("require_new_ip", true); }
     public int maxIpRetries() { return sp.getInt("max_ip_retries", 3); }
     public boolean toggleWifi() { return sp.getBoolean("toggle_wifi", true); }
@@ -65,6 +67,10 @@ public final class AppConfig {
     public boolean balanceTargetEnabled() { return sp.getBoolean("balance_target_enabled", false); }
     public int balanceTargetAmount() { return sp.getInt("balance_target_amount", 1000); }
     public int requestTimeoutSeconds() { return sp.getInt("request_timeout_seconds", 15); }
+    /** Auto-next: only move on to the next wallet after the previous faucet/send action fully succeeded. */
+    public boolean autoNextOnSuccess() { return sp.getBoolean("auto_next_on_success", false); }
+    /** Max wall-clock seconds per faucet/send action; 0 = otomatis ({@link #ACTION_TIMEOUT_AUTO_SECONDS}). */
+    public int actionMaxSeconds() { return sp.getInt("action_max_seconds", 0); }
 
     // ---- send ----
     public int sendCount() { return sp.getInt("send_count", 1); }

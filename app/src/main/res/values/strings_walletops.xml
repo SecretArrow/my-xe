@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for the background wallet-operations service (part 2 of the bulk-ops rework).
+     Kept in this file so res/values/strings.xml stays untouched. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- notification channels -->
+    <string name="walletops_channel">Operasi dompet</string>
+    <string name="walletops_channel_desc">Progres pembuatan, impor, ekspor, dan penyegaran saldo dompet yang berjalan di latar belakang</string>
+    <string name="walletops_channel_events">Hasil operasi dompet</string>
+    <string name="walletops_channel_events_desc">Ringkasan saat operasi dompet selesai atau ditolak</string>
+
+    <!-- progress notifications -->
+    <string name="walletops_notif_refresh">Menyegarkan saldo dompet</string>
+    <string name="walletops_notif_cancel">Batalkan</string>
+
+    <!-- busy dialog (bulk ops) -->
+    <string name="walletops_hide">Sembunyikan</string>
+    <string name="walletops_busy_rejected">Operasi lain sedang berjalan</string>
+
+    <!-- completion messages -->
+    <string name="walletops_created" tools:ignore="PluralsCandidate">%1$d dompet dibuat</string>
+    <string name="walletops_create_failed">Gagal membuat dompet: %1$s</string>
+    <string name="walletops_finished_create" tools:ignore="PluralsCandidate">Selesai: %1$d dompet dibuat</string>
+    <string name="walletops_finished_import" tools:ignore="PluralsCandidate">Selesai: %1$d dompet diimpor</string>
+    <string name="walletops_finished_export">Selesai: dompet diekspor</string>
+    <string name="walletops_finished_refresh">Saldo disegarkan</string>
+    <string name="walletops_cancelled">Dibatalkan</string>
+    <string name="walletops_cancelled_refresh">Penyegaran saldo dibatalkan</string>
+    <string name="walletops_failed">Gagal</string>
+
+    <!-- Transfer-based import/export (options from the import/export dialogs) -->
+    <string name="walletops_import_reading">Membaca file…</string>
+    <string name="walletops_import_applying" tools:ignore="PluralsCandidate">Menerapkan %1$d / %2$d…</string>
+    <string name="walletops_import_skipped_dups" tools:ignore="PluralsCandidate">%1$d duplikat dilewati</string>
+    <string name="walletops_import_skipped_nobalance" tools:ignore="PluralsCandidate">%1$d tanpa saldo dilewati</string>
+    <string name="walletops_import_errors" tools:ignore="PluralsCandidate">%1$d tidak valid</string>
+    <string name="walletops_export_balances" tools:ignore="PluralsCandidate">Mengambil saldo %1$d / %2$d…</string>
+    <string name="walletops_export_done_filtered" tools:ignore="PluralsCandidate">%1$d dari %2$d dompet diekspor (hanya bersaldo)</string>
+</resources>

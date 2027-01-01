@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wallet export/import (Transfer) option dialogs -->
+    <string name="transfer_export_title">Ekspor Dompet</string>
+    <string name="transfer_import_title">Opsi Impor Dompet</string>
+    <string name="transfer_scope_label">Cakupan</string>
+    <string name="transfer_scope_all">Semua dompet</string>
+    <string name="transfer_scope_balance">Hanya dompet bersaldo (saldo &gt; 0)</string>
+    <string name="transfer_encrypt_enable">Enkripsi dengan kata sandi</string>
+    <string name="transfer_password_label">Kata sandi</string>
+    <string name="transfer_password_confirm">Tulis ulang kata sandi</string>
+    <string name="transfer_password_short">Kata sandi minimal 6 karakter</string>
+    <string name="transfer_password_mismatch">Kata sandi tidak sama</string>
+    <string name="transfer_password_required">Masukkan kata sandi file terenkripsi</string>
+    <string name="transfer_duplicates_label">Dompet duplikat (alamat sama)</string>
+    <string name="transfer_dup_skip">Lewati</string>
+    <string name="transfer_dup_overwrite">Timpa</string>
+    <string name="transfer_dup_rename">Ganti nama</string>
+    <string name="transfer_export_warning">File berisi recovery phrase setiap dompet — simpan di tempat aman.</string>
+</resources>

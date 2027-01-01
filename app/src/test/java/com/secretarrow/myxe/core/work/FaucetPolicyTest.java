@@ -44,4 +44,67 @@ public class FaucetPolicyTest {
         assertFalse(FaucetPolicy.targetReached(null, TARGET));
         assertTrue(FaucetPolicy.targetReached(TARGET, TARGET));
     }
+
+    // ---- 429 classification ----
+
+    @Test public void textWithPerAddressWordingRoutesToAddress() {
+        assertEquals(FaucetPolicy.RateLimitRoute.ADDRESS,
+                FaucetPolicy.classifyByText("rate limit exceeded for this address"));
+        assertEquals(FaucetPolicy.RateLimitRoute.ADDRESS,
+                FaucetPolicy.classifyByText("per-address faucet limit reached"));
+        assertEquals(FaucetPolicy.RateLimitRoute.ADDRESS,
+                FaucetPolicy.classifyByText("Wallet sudah menerima faucet hari ini"));
+        assertEquals(FaucetPolicy.RateLimitRoute.ADDRESS,
+                FaucetPolicy.classifyByText("batasan per wallet tercapai (alamat ini)"));
+    }
+
+    @Test public void textWithIpWordingRoutesToIp() {
+        assertEquals(FaucetPolicy.RateLimitRoute.IP,
+                FaucetPolicy.classifyByText("too many requests from this IP"));
+        assertEquals(FaucetPolicy.RateLimitRoute.IP,
+                FaucetPolicy.classifyByText("rate limited per ip, try later"));
+        assertEquals(FaucetPolicy.RateLimitRoute.IP,
+                FaucetPolicy.classifyByText("limit reached for your ip address"));
+        assertEquals(FaucetPolicy.RateLimitRoute.IP,
+                FaucetPolicy.classifyByText("same ip used by too many wallets"));
+    }
+
+    @Test public void ambiguousOrEmptyTextReturnsNull() {
+        assertNull(FaucetPolicy.classifyByText("rate limited (429) — try again in 5m"));
+        assertNull(FaucetPolicy.classifyByText(""));
+        assertNull(FaucetPolicy.classifyByText(null));
+        assertNull(FaucetPolicy.classifyByText("Just hold on…"));
+        // "ip" inside another word is not IP wording, and no address wording either
+        assertNull(FaucetPolicy.classifyByText("check the description page"));
+    }
+
+    @Test public void probeOutcomeDecidesTheRoute() {
+        assertEquals(FaucetPolicy.RateLimitRoute.ADDRESS, FaucetPolicy.routeFromProbe(true));
+        assertEquals(FaucetPolicy.RateLimitRoute.IP, FaucetPolicy.routeFromProbe(false));
+    }
+
+    // ---- granted amount parsing ----
+
+    @Test public void grantedAmountInWholeXeIsConvertedToMicro() {
+        assertEquals(BigInteger.valueOf(1000L).multiply(BigInteger.TEN.pow(6)),
+                FaucetPolicy.grantedMicro(com.google.gson.JsonParser.parseString("\"1000\"")));
+        assertEquals(BigInteger.valueOf(10L).multiply(BigInteger.TEN.pow(6)),
+                FaucetPolicy.grantedMicro(com.google.gson.JsonParser.parseString("10")));
+        assertEquals(BigInteger.valueOf(10500000L),
+                FaucetPolicy.grantedMicro(com.google.gson.JsonParser.parseString("10.5")));
+    }
+
+    @Test public void largeOrUnusableAmountsAreHandledSafely() {
+        // a value that cannot be a whole-XE grant is taken as micro units verbatim
+        assertEquals(BigInteger.valueOf(1_000_000_000L),
+                FaucetPolicy.grantedMicro(com.google.gson.JsonParser.parseString("1000000000")));
+        // no amount / unusable amount → null (verify on any increase)
+        assertNull(FaucetPolicy.grantedMicro(null));
+        assertNull(FaucetPolicy.grantedMicro(com.google.gson.JsonParser.parseString("null")));
+        assertNull(FaucetPolicy.grantedMicro(com.google.gson.JsonParser.parseString("\"\"")));
+        assertNull(FaucetPolicy.grantedMicro(com.google.gson.JsonParser.parseString("\"abc\"")));
+        assertNull(FaucetPolicy.grantedMicro(com.google.gson.JsonParser.parseString("0")));
+        assertNull(FaucetPolicy.grantedMicro(com.google.gson.JsonParser.parseString("-5")));
+        assertNull(FaucetPolicy.grantedMicro(com.google.gson.JsonParser.parseString("{\"x\":1}")));
+    }
 }

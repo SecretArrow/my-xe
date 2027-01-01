@@ -38,6 +38,8 @@ public final class FaucetFragment extends RunFragment {
     private MaterialSwitch swParallel;
     private com.google.android.material.materialswitch.MaterialSwitch swBalanceTarget;
     private com.google.android.material.textfield.TextInputEditText etBalanceTarget;
+    private MaterialSwitch swAutoNext;
+    private com.google.android.material.textfield.TextInputEditText etActionTimeout;
     private MaterialRadioButton rbRoot;
     private MaterialRadioButton rbDirect;
     private MaterialRadioButton rbAccessibility;
@@ -69,6 +71,8 @@ public final class FaucetFragment extends RunFragment {
         swParallel = view.findViewById(R.id.sw_parallel);
         swBalanceTarget = view.findViewById(R.id.sw_balance_target);
         etBalanceTarget = view.findViewById(R.id.et_balance_target);
+        swAutoNext = view.findViewById(R.id.sw_auto_next);
+        etActionTimeout = view.findViewById(R.id.et_action_timeout);
         rbRoot = view.findViewById(R.id.rb_root);
         if (com.secretarrow.myxe.BuildConfig.LITE) {
             // Versi Lite: hanya metode Accessibility — root/adb tidak ditawarkan.
@@ -90,6 +94,7 @@ public final class FaucetFragment extends RunFragment {
         swToggleWifi.setOnCheckedChangeListener((b, checked) -> config(requireContext()).put("toggle_wifi", checked));
         swParallel.setOnCheckedChangeListener((b, checked) -> config(requireContext()).put("parallel_batches", checked));
         swBalanceTarget.setOnCheckedChangeListener((b, checked) -> config(requireContext()).put("balance_target_enabled", checked));
+        swAutoNext.setOnCheckedChangeListener((b, checked) -> config(requireContext()).put("auto_next_on_success", checked));
         View.OnClickListener methodListener = v -> {
             AirplaneMethod m = v == rbDirect ? AirplaneMethod.DIRECT : v == rbAccessibility ? AirplaneMethod.ACCESSIBILITY : AirplaneMethod.ROOT;
             config(requireContext()).put("airplane_method", m.name());
@@ -115,6 +120,8 @@ public final class FaucetFragment extends RunFragment {
         swParallel.setChecked(c.parallelBatches());
         swBalanceTarget.setChecked(c.balanceTargetEnabled());
         etBalanceTarget.setText(String.valueOf(c.balanceTargetAmount()));
+        swAutoNext.setChecked(c.autoNextOnSuccess());
+        etActionTimeout.setText(String.valueOf(c.actionMaxSeconds()));
         switch (c.airplaneMethod()) {
             case DIRECT:
                 rbDirect.setChecked(true);
@@ -159,7 +166,8 @@ public final class FaucetFragment extends RunFragment {
         int on = readInt(etAirplaneOn, 1, 600);
         int timeout = readInt(etNetTimeout, 5, 1800);
         int retries = readInt(etIpRetries, 0, 50);
-        if (requests < 0 || delay < 0 || on < 0 || timeout < 0 || retries < 0) return;
+        int actionTimeout = readInt(etActionTimeout, 0, 3600);
+        if (requests < 0 || delay < 0 || on < 0 || timeout < 0 || retries < 0 || actionTimeout < 0) return;
         int target;
         if (swBalanceTarget.isChecked()) {
             target = readInt(etBalanceTarget, 1, 1000000000);
@@ -174,7 +182,8 @@ public final class FaucetFragment extends RunFragment {
         AppConfig c = config(requireContext());
         c.put("faucet_count", requests).put("faucet_delay_ms", delay).put("airplane_on_seconds", on)
                 .put("network_timeout_seconds", timeout).put("max_ip_retries", retries)
-                .put("balance_target_enabled", swBalanceTarget.isChecked()).put("balance_target_amount", target);
+                .put("balance_target_enabled", swBalanceTarget.isChecked()).put("balance_target_amount", target)
+                .put("auto_next_on_success", swAutoNext.isChecked()).put("action_max_seconds", actionTimeout);
         RunManager rm = RunManager.get(requireContext());
         if (c.airplaneEnabled()) {
             AirplaneManager am = new AirplaneManager(requireContext(), c.airplaneMethod(), null, new NetworkMonitor(requireContext()),

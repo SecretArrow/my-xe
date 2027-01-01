@@ -16,10 +16,11 @@ import java.util.Deque;
 import java.util.List;
 
 public class XeApiTest {
-    /** Scripted transport: returns queued results and records requests. */
+    /** Scripted transport: returns queued results and records requests (and per-request user agents). */
     static final class Fake implements Transport {
         final Deque<Http.Result> results = new ArrayDeque<>();
         final List<String> calls = new ArrayList<>();
+        final List<String> userAgents = new ArrayList<>();
 
         Fake queue(int status, String body, String retryAfter) {
             results.add(new Http.Result(status, body, retryAfter, 1));
@@ -31,6 +32,16 @@ public class XeApiTest {
             Http.Result r = results.poll();
             if (r == null) throw new IOException("no scripted response");
             return r;
+        }
+
+        @Override public Http.Result get(String url, String userAgent) throws IOException {
+            userAgents.add(userAgent);
+            return get(url);
+        }
+
+        @Override public Http.Result post(String url, String json, String userAgent) throws IOException {
+            userAgents.add(userAgent);
+            return post(url, json);
         }
     }
 
@@ -158,5 +169,20 @@ public class XeApiTest {
     @Test public void baseUrlTrailingSlashesAreStripped() {
         assertEquals("https://x.y", XeApi.stripTrailingSlash("https://x.y///"));
         assertEquals("", XeApi.stripTrailingSlash(null));
+    }
+
+    @Test public void userAgentOverloadsPlumbThroughToTheTransport() throws Exception {
+        String ua = Ua.forWallet("00ff");
+        Fake f = new Fake()
+                .queue(200, "{\"balances\":{},\"spendable\":{}}", null)
+                .queue(200, "{\"tx_hash\":\"t\"}", null)
+                .queue(200, "{\"balances\":{},\"spendable\":{}}", null);
+        XeApi api = api(f);
+        api.getBalance("00ff", ua);
+        api.requestFaucet("00ff", ua);
+        assertEquals(java.util.Arrays.asList(ua, ua), f.userAgents);
+        api.getBalance("00ff"); // single-arg methods delegate with null → instance default UA
+        assertEquals(3, f.userAgents.size());
+        assertNull(f.userAgents.get(2));
     }
 }

@@ -29,7 +29,7 @@ import com.secretarrow.myxe.core.work.RunManager;
 import com.secretarrow.myxe.core.work.RunProgress;
 import com.secretarrow.myxe.core.work.RunType;
 
-/** Shared status-card rendering and start/pause/stop wiring for the Faucet and Send screens. */
+/** Shared status-card rendering and start/pause/resume/stop wiring for the Faucet and Send screens. */
 abstract class RunFragment extends Fragment implements RunManager.Listener {
     protected final Handler main = new Handler(Looper.getMainLooper());
     protected TextView tvState;
@@ -42,7 +42,9 @@ abstract class RunFragment extends Fragment implements RunManager.Listener {
     protected TextView tvRequest;
     protected TextView tvIp;
     protected MaterialButton btnStart;
-    protected MaterialButton btnPause;
+    /** 2x2 run controls grid (fragment_run.xml): dedicated Jeda and Lanjutkan buttons. */
+    protected MaterialButton btPause;
+    protected MaterialButton btResume;
     protected MaterialButton btnStop;
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
@@ -79,9 +81,11 @@ abstract class RunFragment extends Fragment implements RunManager.Listener {
         tvRequest = view.findViewById(R.id.tv_request);
         tvIp = view.findViewById(R.id.tv_ip);
         btnStart = view.findViewById(R.id.btn_start);
-        btnPause = view.findViewById(R.id.btn_pause);
+        btPause = view.findViewById(R.id.bt_pause);    // 2x2 grid
+        btResume = view.findViewById(R.id.bt_resume);
         btnStop = view.findViewById(R.id.btn_stop);
         btnStart.setOnClickListener(x -> {
+            if (RunManager.get(requireContext()).isRunning()) return; // guard against a double start
             if (WalletStore.get(requireContext()).count() == 0) {
                 Ui.info(requireContext(), getString(R.string.wallets_empty_title), getString(R.string.wallets_empty_text));
                 return;
@@ -93,11 +97,8 @@ abstract class RunFragment extends Fragment implements RunManager.Listener {
             }
             startRun();
         });
-        btnPause.setOnClickListener(x -> {
-            RunManager rm = RunManager.get(requireContext());
-            if (rm.isPaused()) rm.resume();
-            else rm.pause();
-        });
+        if (btPause != null) btPause.setOnClickListener(x -> RunManager.get(requireContext()).pause());
+        if (btResume != null) btResume.setOnClickListener(x -> RunManager.get(requireContext()).resume());
         btnStop.setOnClickListener(x -> RunManager.get(requireContext()).stop());
     }
 
@@ -135,11 +136,11 @@ abstract class RunFragment extends Fragment implements RunManager.Listener {
         RunManager rm = RunManager.get(requireContext());
         boolean mine = p.type == type();
         boolean running = mine && rm.isRunning();
+        boolean paused = mine && rm.isPaused();
         btnStart.setEnabled(!rm.isRunning());
-        btnPause.setEnabled(running);
+        if (btPause != null) btPause.setEnabled(running && !paused);
+        if (btResume != null) btResume.setEnabled(paused);
         btnStop.setEnabled(running);
-        btnPause.setText(rm.isPaused() ? R.string.action_resume : R.string.action_pause);
-        btnPause.setIconResource(rm.isPaused() ? R.drawable.ic_play : R.drawable.ic_pause);
         if (!mine) {
             tvState.setText(R.string.faucet_state_idle);
         } else if (rm.isPaused()) {

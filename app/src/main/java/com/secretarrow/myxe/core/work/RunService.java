@@ -203,7 +203,9 @@ public final class RunService extends Service {
             indeterminate = true;
         } else if (p.phase == RunProgress.Phase.PAUSED) {
             title = getString(R.string.notif_paused);
-            text = p.currentWallet;
+            text = p.walletCount > 0 && p.walletIndex >= 0
+                    ? getString(R.string.notif_paused_text, p.walletIndex + 1, p.walletCount)
+                    : getString(R.string.run_paused_message);
         } else if (p.type == RunType.FAUCET) {
             title = getString(R.string.notif_faucet_title, p.walletIndex + 1, p.walletCount);
             text = (p.currentWallet.isEmpty() ? "" : p.currentWallet + " · ") + "request " + p.requestIndex + "/" + (p.requestsPerWallet == 0 ? "∞" : p.requestsPerWallet)

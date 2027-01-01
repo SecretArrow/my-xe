@@ -28,7 +28,8 @@ public class MainNavigationTest extends BaseUiTest {
         tab(R.id.nav_faucet);
         onView(allOf(withId(R.id.btn_start), isDisplayed())).check(matches(isDisplayed()));
         onView(allOf(withText(R.string.faucet_state_idle), isDisplayed())).check(matches(isDisplayed()));
-        onView(allOf(withId(R.id.et_requests), isDisplayed())).check(matches(isDisplayed()));
+        // the 2x2 run-controls grid is taller than the old one-row bar: scroll the config into view
+        onView(withId(R.id.et_requests)).perform(scrollTo()).check(matches(isDisplayed()));
         if (!com.secretarrow.myxe.BuildConfig.LITE) {
             // root/adb methods only exist in the full flavor
             onView(withId(R.id.rb_root)).perform(scrollTo()).check(matches(isDisplayed()));
@@ -38,7 +39,7 @@ public class MainNavigationTest extends BaseUiTest {
     @Test public void sendScreenRendersConfig() {
         tab(R.id.nav_send);
         onView(allOf(withId(R.id.btn_start), isDisplayed())).check(matches(isDisplayed()));
-        onView(allOf(withId(R.id.et_count), isDisplayed())).check(matches(isDisplayed()));
+        onView(withId(R.id.et_count)).perform(scrollTo()).check(matches(isDisplayed()));
         onView(allOf(withId(R.id.stat_sent), isDisplayed())).check(matches(withText("0")));
     }
 

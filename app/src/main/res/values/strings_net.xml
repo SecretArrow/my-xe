@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Strings for the per-wallet user-agent / faucet-flow update. Used by fragment_faucet.xml. -->
+    <string name="net_controls_section">Kontrol lanjutan</string>
+    <string name="net_auto_next">Lanjut hanya setelah sukses</string>
+    <string name="net_auto_next_hint">Aksi berikutnya baru berjalan setelah request faucet/kirim benar-benar sukses terkonfirmasi</string>
+    <string name="net_action_timeout">Maks waktu per aksi (detik)</string>
+    <string name="net_action_timeout_hint">0 = otomatis (120 detik)</string>
+</resources>

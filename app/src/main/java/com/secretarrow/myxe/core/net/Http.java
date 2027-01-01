@@ -214,8 +214,25 @@ public final class Http implements Transport {
         return execute("POST", url, json);
     }
 
+    /** Per-request user agent; null/blank falls back to this client's instance default. */
+    @Override
+    public Result get(String url, String userAgent) throws IOException {
+        return execute("GET", url, null, userAgent);
+    }
+
+    /** Per-request user agent; null/blank falls back to this client's instance default. */
+    @Override
+    public Result post(String url, String json, String userAgent) throws IOException {
+        return execute("POST", url, json, userAgent);
+    }
+
     public Result execute(String method, String url, String json) throws IOException {
-        Request.Builder rb = new Request.Builder().url(url).header("User-Agent", userAgent).header("Accept", "application/json");
+        return execute(method, url, json, null);
+    }
+
+    private Result execute(String method, String url, String json, String userAgent) throws IOException {
+        String ua = userAgent == null || userAgent.trim().isEmpty() ? this.userAgent : userAgent.trim();
+        Request.Builder rb = new Request.Builder().url(url).header("User-Agent", ua).header("Accept", "application/json");
         if (json == null) {
             rb.method(method, null);
         } else {

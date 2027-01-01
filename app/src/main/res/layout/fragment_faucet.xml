@@ -158,43 +158,12 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Actions -->
-        <LinearLayout
+        <!-- Actions: shared 2x2 run controls (Mulai | Jeda / Lanjutkan | Berhenti) -->
+        <include
+            layout="@layout/fragment_run"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_start"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1.4"
-                app:icon="@drawable/ic_play"
-                android:text="@string/action_start" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_pause"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                app:icon="@drawable/ic_pause"
-                android:enabled="false"
-                android:text="@string/action_pause" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_stop"
-                style="@style/Widget.MyXe.Button.Error"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                app:icon="@drawable/ic_stop"
-                android:enabled="false"
-                android:text="@string/action_stop" />
-        </LinearLayout>
+            android:layout_marginTop="16dp" />
 
         <!-- Config card -->
         <com.google.android.material.card.MaterialCardView
@@ -280,6 +249,42 @@
                         android:layout_height="wrap_content"
                         android:inputType="number"
                         android:text="@string/default_balance_target" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:text="@string/net_controls_section"
+                    android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/sw_auto_next"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/net_auto_next" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/net_auto_next_hint"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:hint="@string/net_action_timeout"
+                    app:helperText="@string/net_action_timeout_hint">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_action_timeout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <TextView
