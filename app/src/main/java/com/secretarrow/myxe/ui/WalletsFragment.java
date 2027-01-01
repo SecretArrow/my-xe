@@ -259,7 +259,7 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
                         dialog.dismiss();
                         refreshBalances();
                     });
-                } catch (Exception e) {
+                } catch (Throwable e) {
                     if (isAdded()) requireActivity().runOnUiThread(() -> {
                         dialog.dismiss();
                         Ui.error(requireContext(), e.getMessage() == null ? "Gagal membuat wallet" : e.getMessage());
@@ -298,10 +298,10 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
                         dialog.dismiss();
                         refreshBalances();
                     });
-                } catch (Exception ex) {
+                } catch (Throwable ex) {
                     if (isAdded()) requireActivity().runOnUiThread(() -> {
                         dialog.getButton(-1).setEnabled(true);
-                        tilPhrase.setError(ex.getMessage());
+                        tilPhrase.setError(ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
                     });
                 }
             });

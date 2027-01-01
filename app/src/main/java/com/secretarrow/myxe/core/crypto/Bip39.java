@@ -22,8 +22,8 @@ public final class Bip39 {
     public static final int ENTROPY_BYTES = 32;
     public static final int WORD_COUNT = 24;
 
-    /** Unicode white space (JS \p{White_Space}); (?U) makes \s Unicode-aware. */
-    private static final Pattern WHITE_SPACE = Pattern.compile("(?U)\\s+");
+    /** Unicode White_Space (as JS \p{White_Space}); explicit set so it works on both the JVM and Android's ICU regex. */
+    private static final Pattern WHITE_SPACE = Pattern.compile("[\\s\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+");
 
     private Bip39() {}
 
