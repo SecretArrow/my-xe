@@ -7,7 +7,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -53,9 +52,12 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
     private TextView tvCount;
     private TextView tvTotal;
     private androidx.swiperefreshlayout.widget.SwipeRefreshLayout swipe;
-    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    /** Serial executor for wallet tasks (create/import/export) so heavy crypto never queues behind network calls. */
+    private final ExecutorService tasks = Executors.newSingleThreadExecutor();
+    /** Small pool for balance lookups (parallel, cancellable by generation). */
+    private final ExecutorService balancePool = Executors.newFixedThreadPool(4);
+    private final java.util.concurrent.atomic.AtomicInteger balanceGeneration = new java.util.concurrent.atomic.AtomicInteger();
     private final Map<String, WalletAdapter.Balance> balances = new HashMap<>();
-    private long lastBalanceRefresh;
     private Uri pendingImportUri;
     private boolean pendingExportAll = true;
     private List<Integer> pendingExportPositions;
@@ -113,7 +115,9 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
 
     @Override
     public void onDestroy() {
-        io.shutdownNow();
+        balanceGeneration.incrementAndGet(); // cancels any in-flight balance refresh
+        balancePool.shutdownNow();
+        tasks.shutdownNow();
         super.onDestroy();
     }
 
@@ -132,44 +136,77 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
 
     // ---- balances ----
 
+    /**
+     * Balance refresh runs on its own pool (4 parallel lookups) and is cancellable: a new refresh
+     * invalidates the previous generation, so it can never wedge the task queue that wallet
+     * creation/import also uses — and the list keeps updating as results arrive.
+     */
     private void refreshBalances() {
-        if (getView() == null) return;
+        if (getView() == null || !isAdded()) return;
         List<WalletEntry> all = store.load();
         if (all.isEmpty()) {
             swipe.setRefreshing(false);
             return;
         }
+        final int gen = balanceGeneration.incrementAndGet();
         AppConfig cfg = AppConfig.get(requireContext());
         swipe.setRefreshing(true);
-        io.execute(() -> {
-            Http http = Http.create(cfg.userAgent(), 15000, cfg.proxyEnabled() ? cfg.proxyLines() : new ArrayList<>());
-            XeApi api = new XeApi(http, cfg.baseUrl(), cfg.faucetUrl(), cfg.asset());
-            BigInteger total = BigInteger.ZERO;
-            for (WalletEntry w : all) {
+        Http http = Http.create(cfg.userAgent(), 15000, cfg.proxyEnabled() ? cfg.proxyLines() : new ArrayList<>());
+        XeApi api = new XeApi(http, cfg.baseUrl(), cfg.faucetUrl(), cfg.asset());
+        java.util.concurrent.atomic.AtomicInteger remaining = new java.util.concurrent.atomic.AtomicInteger(all.size());
+        for (WalletEntry w : all) {
+            balancePool.execute(() -> {
+                boolean stale = balanceGeneration.get() != gen || !isAdded();
                 WalletAdapter.Balance b = new WalletAdapter.Balance();
-                try {
-                    XeApi.Balances bal = api.getBalance(w.address);
-                    b.balance = Engine.formatMicro(bal.spendable);
-                    BigInteger pending = BigInteger.ZERO;
-                    for (XeApi.PendingSend p : api.getPending(w.address)) pending = pending.add(p.amount);
-                    b.pending = pending.signum() > 0 ? Engine.formatMicro(pending) : "";
-                    total = total.add(bal.balance);
-                } catch (Exception e) {
-                    b.error = true;
+                if (!stale) {
+                    try {
+                        XeApi.Balances bal = api.getBalance(w.address);
+                        b.balance = Engine.formatMicro(bal.spendable);
+                        BigInteger pending = BigInteger.ZERO;
+                        for (XeApi.PendingSend p : api.getPending(w.address)) pending = pending.add(p.amount);
+                        b.pending = pending.signum() > 0 ? Engine.formatMicro(pending) : "";
+                    } catch (Exception e) {
+                        b.error = true;
+                    }
+                    synchronized (balances) {
+                        balances.put(w.address, b);
+                    }
                 }
-                synchronized (balances) {
-                    balances.put(w.address, b);
+                int left = remaining.decrementAndGet();
+                if (stale) return;
+                boolean finalBatch = left == 0;
+                if (left % 10 == 0 || finalBatch) {
+                    onUi(() -> {
+                        if (getView() == null) return;
+                        adapter.setBalances(copyBalances());
+                        tvTotal.setText(getString(R.string.wallets_total, sumBalances(), cfg.asset()));
+                        if (finalBatch) swipe.setRefreshing(false);
+                    });
                 }
-                if (getView() != null) requireActivity().runOnUiThread(() -> adapter.setBalances(copyBalances()));
+            });
+        }
+    }
+
+    private BigInteger sumBalances() {
+        BigInteger total = BigInteger.ZERO;
+        synchronized (balances) {
+            for (WalletAdapter.Balance b : balances.values()) {
+                if (!b.error && b.balance != null && !b.balance.equals("…")) {
+                    try {
+                        total = total.add(new java.math.BigDecimal(b.balance).movePointRight(Engine.ACCOUNT_DECIMALS).toBigIntegerExact());
+                    } catch (ArithmeticException | NumberFormatException ignored) {
+                        // spendable display was rounded; fall back below
+                    }
+                }
             }
-            BigInteger finalTotal = total;
-            lastBalanceRefresh = System.currentTimeMillis();
-            if (getView() != null) {
-                requireActivity().runOnUiThread(() -> {
-                    tvTotal.setText(getString(R.string.wallets_total, Engine.formatMicro(finalTotal), cfg.asset()));
-                    swipe.setRefreshing(false);
-                });
-            }
+        }
+        return total;
+    }
+
+    private void onUi(Runnable r) {
+        if (!isAdded()) return;
+        requireActivity().runOnUiThread(() -> {
+            if (isAdded()) r.run();
         });
     }
 
@@ -231,39 +268,41 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
                 til(etPassword).setError(getString(R.string.create_password_hint));
                 return;
             }
-            View progressRow = v.findViewById(R.id.progress_row);
-            ProgressBar progress = v.findViewById(R.id.progress);
-            TextView tvProgress = v.findViewById(R.id.tv_progress);
-            progressRow.setVisibility(View.VISIBLE);
-            dialog.getButton(-1).setEnabled(false);
-            dialog.getButton(-2).setEnabled(false);
-            progress.setMax(count);
-            io.execute(() -> {
+            // Close the form right away and hand over to a cancellable progress overlay so the
+            // UI never looks frozen while PBKDF2 grinds in the background.
+            long started = System.currentTimeMillis();
+            dialog.dismiss();
+            BusyDialog busy = BusyDialog.show(this, getString(R.string.busy_creating), true);
+            tasks.execute(() -> {
+                List<WalletEntry> created = new ArrayList<>();
                 try {
-                    List<WalletEntry> created = new ArrayList<>();
                     int done = 0;
-                    while (done < count) {
+                    while (done < count && !busy.isCancelled()) {
                         int batch = Math.min(10, count - done);
                         created.addAll(store.createWallets(batch, prefix, password));
                         done += batch;
                         int doneNow = done;
-                        if (getView() != null) requireActivity().runOnUiThread(() -> {
-                            progress.setProgress(doneNow);
-                            tvProgress.setText(getString(R.string.create_progress, doneNow, count));
-                        });
+                        busy.progress(doneNow, count, getString(R.string.create_progress, doneNow, count));
                     }
-                    LogStore.get(requireContext()).add(LogEntry.of(LogLevel.SUCCESS, LogCategory.WALLET, "Wallet dibuat",
-                            created.size() + " wallet baru (" + (password.isEmpty() ? "password unik per wallet" : "password dari setelan") + ")")
-                            .detail("Jumlah", created.size(), "Awalan", prefix, "Index", created.get(0).index + "–" + created.get(created.size() - 1).index));
-                    if (isAdded()) requireActivity().runOnUiThread(() -> {
-                        dialog.dismiss();
-                        refreshBalances();
-                    });
+                    if (created.isEmpty()) {
+                        LogStore.get(requireContext()).add(LogEntry.of(LogLevel.WARN, LogCategory.WALLET, "Pembuatan dibatalkan", "Tidak ada wallet yang dibuat."));
+                    } else {
+                        String note = busy.isCancelled()
+                                ? getString(R.string.create_cancelled, created.size(), count)
+                                : created.size() + " wallet baru (" + (password.isEmpty() ? "password unik per wallet" : "password dari setelan") + ")";
+                        LogStore.get(requireContext()).add(LogEntry.of(LogLevel.SUCCESS, LogCategory.WALLET, "Wallet dibuat", note)
+                                .detail("Jumlah", created.size(), "Awalan", prefix,
+                                        "Index", created.get(0).index + "–" + created.get(created.size() - 1).index,
+                                        "Durasi", Ui.formatDuration(System.currentTimeMillis() - started)));
+                    }
                 } catch (Throwable e) {
-                    if (isAdded()) requireActivity().runOnUiThread(() -> {
-                        dialog.dismiss();
-                        Ui.error(requireContext(), e.getMessage() == null ? "Gagal membuat wallet" : e.getMessage());
-                    });
+                    LogStore.get(requireContext()).add(LogEntry.of(LogLevel.ERROR, LogCategory.WALLET, "Gagal membuat wallet",
+                            e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+                    onUi(() -> Ui.error(requireContext(), e.getMessage() == null ? "Gagal membuat wallet" : e.getMessage()));
+                } finally {
+                    busy.dismiss();
+                    busy.awaitDismissed(2000);
+                    onUi(this::refreshBalances);
                 }
             });
         }));
@@ -328,39 +367,47 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
         if (pendingImportUri == null) return;
         Uri uri = pendingImportUri;
         pendingImportUri = null;
-        io.execute(() -> {
+        BusyDialog busy = BusyDialog.show(this, getString(R.string.busy_importing), false);
+        tasks.execute(() -> {
             try (InputStream in = requireContext().getContentResolver().openInputStream(uri)) {
                 int added = store.importFrom(in, replace, skip);
                 LogStore.get(requireContext()).add(LogEntry.of(LogLevel.SUCCESS, LogCategory.WALLET, "Impor wallet",
                         added + " wallet diimpor (" + (replace ? "ganti semua" : "tambahkan") + ")"));
-                if (isAdded()) requireActivity().runOnUiThread(() -> {
+                onUi(() -> {
                     refreshList();
                     refreshBalances();
                     Ui.info(requireContext(), getString(R.string.import_file_title),
                             added == 0 ? getString(R.string.import_nothing) : getString(R.string.import_done, added));
                 });
-            } catch (Exception e) {
-                if (isAdded()) requireActivity().runOnUiThread(() -> Ui.error(requireContext(), getString(R.string.import_failed, e.getMessage())));
+            } catch (Throwable e) {
+                onUi(() -> Ui.error(requireContext(), getString(R.string.import_failed, e.getMessage())));
+            } finally {
+                busy.dismiss();
             }
         });
     }
 
     private void performExport(Uri uri) {
         List<Integer> positions = pendingExportPositions;
-        io.execute(() -> {
+        boolean exportAll = pendingExportAll;
+        pendingExportPositions = null;
+        BusyDialog busy = BusyDialog.show(this, getString(R.string.busy_exporting), false);
+        tasks.execute(() -> {
             try (OutputStream out = requireContext().getContentResolver().openOutputStream(uri)) {
-                if (pendingExportAll || positions == null) store.exportTo(out);
+                if (exportAll || positions == null) store.exportTo(out);
                 else store.exportTo(out, positions);
                 LogStore.get(requireContext()).add(LogEntry.of(LogLevel.INFO, LogCategory.WALLET, "Ekspor wallet", uri.getLastPathSegment()));
-                if (isAdded()) requireActivity().runOnUiThread(() -> {
+                onUi(() -> {
                     if (getView() != null) {
                         ExtendedFloatingActionButton fab = getView().findViewById(R.id.fab_add);
                         fab.setText(R.string.export_done);
                         fab.postDelayed(() -> fab.setText(R.string.wallet_add), 2000);
                     }
                 });
-            } catch (Exception e) {
-                if (isAdded()) requireActivity().runOnUiThread(() -> Ui.error(requireContext(), getString(R.string.export_failed, e.getMessage())));
+            } catch (Throwable e) {
+                onUi(() -> Ui.error(requireContext(), getString(R.string.export_failed, e.getMessage())));
+            } finally {
+                busy.dismiss();
             }
         });
     }

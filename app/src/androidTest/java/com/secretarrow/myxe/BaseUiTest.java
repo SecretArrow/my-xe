@@ -101,12 +101,17 @@ abstract class BaseUiTest {
         onView(shown(R.id.list)).check(matches(hasMinimumChildCount(count)));
     }
 
-    /** Creation runs on a background thread; wait until the dialog's primary button disappears. */
+    /** Creation runs on a background thread; wait until the form dialog AND the progress overlay are gone. */
     void waitForDialogGone() {
-        long until = System.currentTimeMillis() + 60000;
+        waitForViewGone(R.string.create_button, 60000);
+        waitForViewGone(R.string.busy_creating, 120000);
+    }
+
+    void waitForViewGone(int textRes, long timeoutMs) {
+        long until = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < until) {
             try {
-                onView(withText(R.string.create_button)).check(matches(isDisplayed()));
+                onView(withText(textRes)).check(matches(isDisplayed()));
                 Thread.sleep(300);
             } catch (androidx.test.espresso.NoMatchingViewException | androidx.test.espresso.PerformException gone) {
                 return;

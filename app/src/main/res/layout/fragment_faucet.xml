@@ -256,6 +256,36 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
+                    android:text="@string/balance_target_section"
+                    android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/sw_balance_target"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/balance_target_enable" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/til_balance_target"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="@string/balance_target_amount"
+                    app:helperText="@string/balance_target_hint">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_balance_target"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="@string/default_balance_target" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
                     android:text="@string/airplane_title"
                     android:textAppearance="?attr/textAppearanceTitleSmall" />
 

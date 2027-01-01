@@ -201,4 +201,18 @@
     <string name="request_line_round">Wallet %1$d/%2$d · request %3$d/%4$s · putaran %5$d</string>
     <string name="default_wallet_count">10</string>
     <string name="default_wallet_prefix">wallet</string>
+    <string name="busy_creating">Membuat dompet</string>
+    <string name="busy_importing">Mengimpor dompet</string>
+    <string name="busy_exporting">Mengekspor dompet</string>
+    <string name="busy_testing">Menguji siklus airplane mode</string>
+    <string name="busy_refreshing_balances">Memuat saldo dompet…</string>
+    <string name="create_cancelled">Dibatalkan: %1$d dari %2$d dompet selesai dibuat</string>
+    <string name="balance_target_section">Target saldo per wallet (opsional)</string>
+    <string name="balance_target_enable">Lanjut wallet yang sama sampai saldo target tercapai</string>
+    <string name="balance_target_amount">Saldo target per wallet</string>
+    <string name="balance_target_hint">Jika aktif: faucet terus di-request untuk wallet yang sama (termasuk setelah ganti IP karena rate limit) sampai saldo ≥ target, baru pindah ke wallet berikutnya. Default mati.</string>
+    <string name="default_balance_target">1000</string>
+    <string name="balance_already_met">Saldo sudah ≥ target, lanjut ke wallet berikutnya</string>
+    <string name="balance_target_done">Semua wallet sudah mencapai target saldo</string>
+    <string name="request_line_balance">Wallet %1$d/%2$d · request %3$d/%4$s · saldo %5$s/%6$s</string>
 </resources>

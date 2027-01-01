@@ -2,6 +2,8 @@ package com.secretarrow.myxe.core.work;
 
 import android.content.Context;
 
+import com.secretarrow.myxe.R;
+
 import com.google.gson.JsonObject;
 import com.secretarrow.myxe.core.log.LogCategory;
 import com.secretarrow.myxe.core.log.LogEntry;
@@ -13,6 +15,8 @@ import com.secretarrow.myxe.core.net.RateLimitedException;
 import com.secretarrow.myxe.core.net.XeApi;
 import com.secretarrow.myxe.core.wallet.WalletEntry;
 import com.secretarrow.myxe.core.wallet.WalletStore;
+
+import java.math.BigInteger;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -48,6 +52,8 @@ public final class FaucetEngine extends Engine {
     private final long delayMs;
     private final boolean loop;
     private final boolean airplaneEnabled;
+    private final boolean balanceTargetEnabled;
+    private final BigInteger balanceTarget; // micro units, null when the option is off
     private final long requestTimeoutMs;
 
     public FaucetEngine(Context context, AppConfig config, LogStore logs, EngineListener listener,
@@ -60,6 +66,10 @@ public final class FaucetEngine extends Engine {
         this.delayMs = Math.max(0, config.faucetDelayMs());
         this.loop = config.faucetLoop();
         this.airplaneEnabled = config.airplaneEnabled();
+        this.balanceTargetEnabled = config.balanceTargetEnabled();
+        this.balanceTarget = this.balanceTargetEnabled
+                ? FaucetPolicy.targetMicro(config.balanceTargetAmount())
+                : null;
         this.parallel = config.parallelBatches() && !airplaneEnabled;
         this.requestTimeoutMs = config.requestTimeoutSeconds() * 1000L;
         List<String> proxies = config.proxyEnabled() ? config.proxyLines() : new ArrayList<>();
@@ -103,18 +113,25 @@ public final class FaucetEngine extends Engine {
         }
         log(LogLevel.INFO, LogCategory.FAUCET, "Faucet dimulai", "Wallet: " + wallets.size() + " | request/wallet: "
                 + (requestsPerWallet == 0 ? "sampai rate limit" : requestsPerWallet) + " | delay " + delayMs + " ms"
-                + " | loop " + (loop ? "ya" : "tidak") + " | proxy " + (http.hasProxies() ? http.proxyCount() + " (round-robin)" : "off"));
+                + " | loop " + (loop ? "ya" : "tidak") + " | proxy " + (http.hasProxies() ? http.proxyCount() + " (round-robin)" : "off")
+                + (balanceTargetEnabled ? " | target saldo " + formatMicro(balanceTarget) + " per wallet (lanjut wallet yang sama)" : " | per IP per wallet"));
 
         update(RunProgress.Phase.PREPARING, "Menyiapkan…");
         int index = Math.min(resumeIndex, wallets.size() - 1);
         int round = 0;
+        long requestsThisRound = 0;
         if (resumeIndex > 0) log(LogLevel.INFO, LogCategory.FAUCET, "Melanjutkan", "Mulai dari wallet index " + resumeIndex);
         while (!cancelled) {
             if (index >= wallets.size()) {
                 if (!loop) break;
+                if (balanceTargetEnabled && requestsThisRound == 0 && round > 0) {
+                    log(LogLevel.INFO, LogCategory.FAUCET, "Target saldo tercapai", context.getString(R.string.balance_target_done));
+                    break;
+                }
                 index = 0;
                 round++;
                 progress.round = round;
+                requestsThisRound = 0;
                 log(LogLevel.INFO, LogCategory.FAUCET, "Kembali ke index 0", "Putaran " + (round + 1) + " dimulai");
             }
             boolean rateLimited;
@@ -124,8 +141,12 @@ public final class FaucetEngine extends Engine {
                 index = end;
             } else {
                 WalletEntry w = wallets.get(index);
-                rateLimited = processWallet(w, index);
-                index++;
+                WalletOutcome oc = processWallet(w, index);
+                rateLimited = oc.rateLimited;
+                requestsThisRound += oc.requestsMade;
+                // With a balance target the SAME wallet keeps going after an IP change;
+                // otherwise the next wallet is up (per IP per wallet).
+                if (!(rateLimited && FaucetPolicy.continueSameWalletAfterCycle(balanceTargetEnabled))) index++;
             }
             if (stateSink != null) stateSink.onNextWallet(index >= wallets.size() && loop ? 0 : index);
             if (cancelled) break;
@@ -168,7 +189,7 @@ public final class FaucetEngine extends Engine {
             final WalletEntry w = wallets.get(i);
             futures.add(pool.submit(() -> {
                 if (limited.get() || cancelled) return;
-                if (processWallet(w, idx)) limited.set(true);
+                if (processWallet(w, idx).rateLimited) limited.set(true);
             }));
         }
         pool.shutdown();
@@ -181,28 +202,69 @@ public final class FaucetEngine extends Engine {
         return limited.get();
     }
 
-    /** Requests the faucet for one wallet; returns true when it ended on a 429. */
-    private boolean processWallet(WalletEntry w, int index) {
-        if (cancelled) return false;
+    /** Per-wallet result of the sequential faucet loop. */
+    public static final class WalletOutcome {
+        public boolean rateLimited;
+        public boolean targetReached;
+        public int requestsMade;
+        public BigInteger balance = BigInteger.ZERO;
+    }
+
+    /**
+     * Requests the faucet for one wallet. With the balance-target option on, the loop keeps going
+     * for this wallet (including after an airplane cycle) until balance >= target or the per-wallet
+     * request cap is reached; the balance is re-read after every successful grant.
+     */
+    private WalletOutcome processWallet(WalletEntry w, int index) {
+        WalletOutcome oc = new WalletOutcome();
+        if (cancelled) return oc;
         progress.walletIndex = index;
         progress.currentWallet = w.name == null ? ("wallet-" + (index + 1)) : w.name;
         progress.currentAddress = w.address;
         progress.requestIndex = 0;
         String name = progress.currentWallet;
-        emit(LogEntry.of(LogLevel.INFO, LogCategory.FAUCET, "[" + (index + 1) + "/" + progress.walletCount + "] " + name, w.address)
+        String capText = requestsPerWallet == 0 ? "∞" : String.valueOf(requestsPerWallet);
+
+        BigInteger current = BigInteger.ZERO;
+        if (balanceTarget != null) {
+            try {
+                current = api.getBalance(w.address).balance;
+                oc.balance = current;
+            } catch (Exception e) {
+                emit(LogEntry.of(LogLevel.WARN, LogCategory.FAUCET, name + " — cek saldo gagal", String.valueOf(e.getMessage()))
+                        .wallet(w.index, name, w.address).detail("Error", String.valueOf(e.getMessage())));
+            }
+        }
+        progress.balanceCurrent = formatMicro(current);
+        progress.balanceTarget = balanceTarget == null ? "" : formatMicro(balanceTarget);
+
+        emit(LogEntry.of(LogLevel.INFO, LogCategory.FAUCET, "[" + (index + 1) + "/" + progress.walletCount + "] " + name,
+                w.address + (balanceTargetEnabled ? " | saldo " + formatMicro(current) + " / target " + formatMicro(balanceTarget) : ""))
                 .wallet(w.index, name, w.address));
-        update(RunProgress.Phase.REQUESTING, name + ": request 0/" + (requestsPerWallet == 0 ? "∞" : requestsPerWallet));
-        boolean limited = false;
-        for (int r = 1; requestsPerWallet == 0 || r <= requestsPerWallet; r++) {
-            if (cancelled) break;
+
+        // Already funded to the target? Skip straight to the next wallet.
+        if (FaucetPolicy.targetReached(current, balanceTarget)) {
+            oc.targetReached = true;
+            progress.balanceCurrent = formatMicro(current);
+            update(RunProgress.Phase.REQUESTING, name + ": " + context.getString(R.string.balance_already_met)
+                    + " (" + formatMicro(current) + " ≥ " + formatMicro(balanceTarget) + ")");
+            return oc;
+        }
+
+        update(RunProgress.Phase.REQUESTING, requestLabel(name, 0, capText));
+        while (!cancelled) {
             if (!awaitResume()) break;
-            progress.requestIndex = r - 1;
-            update(RunProgress.Phase.REQUESTING, name + ": request " + r + "/" + (requestsPerWallet == 0 ? "∞" : requestsPerWallet));
-            String label = "request " + r + "/" + (requestsPerWallet == 0 ? "∞" : requestsPerWallet);
+            int r = oc.requestsMade + 1;
+            if (!FaucetPolicy.shouldRequestMore(current, balanceTarget, oc.requestsMade, requestsPerWallet)) break;
+            progress.requestIndex = oc.requestsMade;
+            update(RunProgress.Phase.REQUESTING, requestLabel(name, r, capText));
+            String label = "request " + r + "/" + capText;
             long start = System.currentTimeMillis();
+            boolean success = false;
             try {
                 JsonObject res = api.requestFaucet(w.address);
                 progress.success++;
+                success = true;
                 progress.requestIndex = r;
                 String amount = res.has("amount") ? res.get("amount").toString().replace("\"", "") : "?";
                 String tx = res.has("tx_hash") ? res.get("tx_hash").getAsString() : "?";
@@ -210,10 +272,9 @@ public final class FaucetEngine extends Engine {
                         + (res.has("asset") ? " (" + res.get("asset").getAsString() + ")" : "") + "  tx " + WalletEntry.shortHex(tx, 10, 6))
                         .wallet(w.index, name, w.address).detail("Request", label, "Amount", amount, "tx_hash", tx, "URL", config.faucetUrl())
                         .http(200, System.currentTimeMillis() - start));
-                update(RunProgress.Phase.REQUESTING, name + ": " + label + " ✓ " + amount + " " + config.asset());
             } catch (RateLimitedException ex) {
                 progress.rateLimited++;
-                limited = true;
+                oc.rateLimited = true;
                 emit(LogEntry.of(LogLevel.WARN, LogCategory.FAUCET, name + " — rate limited (429)",
                         ex.retryAfterSeconds > 0 ? "Coba lagi dalam " + RateLimitedException.formatRetry(ex.retryAfterSeconds) + " (" + ex.retryAfterSeconds + "s)" : "Server membatasi request.")
                         .wallet(w.index, name, w.address).detail("Request", label, "Retry-After", ex.retryAfterSeconds > 0 ? ex.retryAfterSeconds + "s" : "-",
@@ -231,10 +292,34 @@ public final class FaucetEngine extends Engine {
                         .wallet(w.index, name, w.address).detail("Request", label, "Error", msg, "URL", config.faucetUrl())
                         .http(0, System.currentTimeMillis() - start));
             }
+            oc.requestsMade = r;
+            // Re-read the balance after a successful grant so the target check uses real data.
+            if (success && balanceTarget != null) {
+                try {
+                    current = api.getBalance(w.address).balance;
+                    oc.balance = current;
+                } catch (Exception e) {
+                    emit(LogEntry.of(LogLevel.WARN, LogCategory.FAUCET, name + " — cek saldo gagal", String.valueOf(e.getMessage()))
+                            .wallet(w.index, name, w.address));
+                }
+            }
+            progress.balanceCurrent = formatMicro(current);
+            update(RunProgress.Phase.REQUESTING, requestLabel(name, r, capText) + (success ? " ✓" : ""));
             push();
-            boolean last = requestsPerWallet != 0 && r >= requestsPerWallet;
-            if (!last && !limited && delayMs > 0 && !sleep(delayMs)) break;
+            boolean last = FaucetPolicy.shouldRequestMore(current, balanceTarget, oc.requestsMade, requestsPerWallet);
+            if (!last || oc.rateLimited) break;
+            if (delayMs > 0 && !sleep(delayMs)) break;
         }
-        return limited;
+        if (balanceTarget != null && FaucetPolicy.targetReached(current, balanceTarget)) {
+            oc.targetReached = true;
+            emit(LogEntry.of(LogLevel.SUCCESS, LogCategory.FAUCET, name + " — target saldo tercapai",
+                    formatMicro(current) + " ≥ " + formatMicro(balanceTarget)).wallet(w.index, name, w.address)
+                    .detail("Saldo", current, "Target", balanceTarget, "Request", oc.requestsMade));
+        }
+        return oc;
+    }
+
+    private static String requestLabel(String name, int r, String capText) {
+        return name + ": request " + r + "/" + capText;
     }
 }

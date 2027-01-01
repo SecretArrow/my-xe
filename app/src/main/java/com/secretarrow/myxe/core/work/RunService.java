@@ -207,6 +207,7 @@ public final class RunService extends Service {
         } else if (p.type == RunType.FAUCET) {
             title = getString(R.string.notif_faucet_title, p.walletIndex + 1, p.walletCount);
             text = (p.currentWallet.isEmpty() ? "" : p.currentWallet + " · ") + "request " + p.requestIndex + "/" + (p.requestsPerWallet == 0 ? "∞" : p.requestsPerWallet)
+                    + (p.balanceTarget.isEmpty() ? "" : " · saldo " + p.balanceCurrent + "/" + p.balanceTarget)
                     + " · ✓ " + p.success + " ✗ " + p.failed + " ↻ " + p.cycles;
             if (p.requestsPerWallet == 0) indeterminate = true;
         } else {

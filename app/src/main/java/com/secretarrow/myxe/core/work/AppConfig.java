@@ -56,6 +56,9 @@ public final class AppConfig {
     public int maxIpRetries() { return sp.getInt("max_ip_retries", 3); }
     public boolean toggleWifi() { return sp.getBoolean("toggle_wifi", true); }
     public boolean parallelBatches() { return sp.getBoolean("parallel_batches", false); }
+    /** Balance-target option (default OFF): keep requesting for the same wallet until it holds the target. */
+    public boolean balanceTargetEnabled() { return sp.getBoolean("balance_target_enabled", false); }
+    public int balanceTargetAmount() { return sp.getInt("balance_target_amount", 1000); }
     public int requestTimeoutSeconds() { return sp.getInt("request_timeout_seconds", 15); }
 
     // ---- send ----

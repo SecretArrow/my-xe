@@ -25,6 +25,8 @@ public final class RunProgress {
     public String endReason = "";
     public String ipBefore = "";
     public String ipAfter = "";
+    public String balanceCurrent = "";
+    public String balanceTarget = "";
 
     public RunProgress copy() {
         RunProgress p = new RunProgress();
@@ -47,6 +49,8 @@ public final class RunProgress {
         p.endReason = endReason;
         p.ipBefore = ipBefore;
         p.ipAfter = ipAfter;
+        p.balanceCurrent = balanceCurrent;
+        p.balanceTarget = balanceTarget;
         return p;
     }
 

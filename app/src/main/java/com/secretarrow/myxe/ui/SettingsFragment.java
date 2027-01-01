@@ -270,21 +270,16 @@ public final class SettingsFragment extends Fragment {
         com.secretarrow.myxe.core.net.Http http = com.secretarrow.myxe.core.net.Http.create(c.userAgent(), 15000, new java.util.ArrayList<>());
         AirplaneManager am = new AirplaneManager(requireContext(), c.airplaneMethod(), http, network, c.baseUrl() + "/api/node",
                 c.ipCheckUrl(), Math.min(c.airplaneOnSeconds(), 5), c.networkTimeoutSeconds(), c.requireNewIp(), 0, c.toggleWifi());
-        View v = getView();
-        if (v != null) {
-            TextView status = new TextView(requireContext());
-            status.setText(R.string.airplane_test_running);
-            status.setPadding(0, 16, 0, 0);
-            LinearLayout rows = v.findViewById(R.id.perm_rows);
-            rows.addView(status);
-            status.setTag("test-status");
-        }
+        BusyDialog busy = BusyDialog.show(this, getString(R.string.busy_testing), true);
+        busy.indeterminate();
         io.execute(() -> {
             AirplaneManager.CycleResult r = am.cycle(msg -> LogStore.get(requireContext()).add(
                     LogEntry.of(LogLevel.INFO, LogCategory.AIRPLANE, "Uji airplane mode", msg)), null);
             LogStore.get(requireContext()).add(LogEntry.of(r.ok ? LogLevel.SUCCESS : LogLevel.ERROR, LogCategory.AIRPLANE,
                     "Uji airplane mode", r.ok ? "berhasil" : "gagal: " + r.error)
                     .detail("IP sebelum", r.ipBefore == null ? "-" : r.ipBefore, "IP sesudah", r.ipAfter == null ? "-" : r.ipAfter, "Durasi", r.durationMs + " ms", "Metode", am.getMethod().label));
+            busy.dismiss();
+            busy.awaitDismissed(2000);
             if (isAdded()) requireActivity().runOnUiThread(() -> {
                 View view = getView();
                 if (view == null) return;
