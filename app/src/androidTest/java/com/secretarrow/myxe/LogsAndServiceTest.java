@@ -24,6 +24,7 @@ import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static org.hamcrest.Matchers.allOf;
 
 /** E2E: log items render and open a detail dialog; the foreground service shows a notification and stops cleanly. */
 @RunWith(AndroidJUnit4.class)
@@ -39,8 +40,8 @@ public class LogsAndServiceTest extends BaseUiTest {
         tab(R.id.nav_logs);
         onView(withText("wallet-1 — sent")).check(matches(isDisplayed()));
         onView(withText("wallet-1 — sent")).perform(click());
-        onView(withText(R.string.log_detail_title)).check(matches(isDisplayed()));
-        onView(withText("tx_hash: abc\nAmount: 1000")).check(matches(isDisplayed()));
+        onView(withText("wallet-1 — sent")).check(matches(isDisplayed())); // dialog title = entry title
+        onView(allOf(withId(R.id.tv_details), isDisplayed())).check(matches(withText("tx_hash: abc\nAmount: 1000")));
         onView(withText(R.string.action_close)).perform(click());
         // filter chip narrows the list
         onView(withId(R.id.chip_send)).perform(click());

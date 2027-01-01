@@ -11,7 +11,9 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static org.hamcrest.Matchers.allOf;
 
 /** E2E: the app launches and every top-level screen renders its key views. */
 @RunWith(AndroidJUnit4.class)
@@ -24,17 +26,17 @@ public class MainNavigationTest extends BaseUiTest {
 
     @Test public void faucetScreenRendersStatusAndConfig() {
         tab(R.id.nav_faucet);
-        onView(withId(R.id.btn_start)).check(matches(isDisplayed()));
-        onView(withText(R.string.faucet_state_idle)).check(matches(isDisplayed()));
-        onView(withId(R.id.et_requests)).check(matches(isDisplayed()));
+        onView(allOf(withId(R.id.btn_start), isDisplayed())).check(matches(isDisplayed()));
+        onView(allOf(withText(R.string.faucet_state_idle), isDisplayed())).check(matches(isDisplayed()));
+        onView(allOf(withId(R.id.et_requests), isDisplayed())).check(matches(isDisplayed()));
         onView(withId(R.id.rb_root)).check(matches(isDisplayed()));
     }
 
     @Test public void sendScreenRendersConfig() {
         tab(R.id.nav_send);
-        onView(withId(R.id.btn_start)).check(matches(isDisplayed()));
-        onView(withId(R.id.et_count)).check(matches(isDisplayed()));
-        onView(withId(R.id.stat_sent)).check(matches(withText("0")));
+        onView(allOf(withId(R.id.btn_start), isDisplayed())).check(matches(isDisplayed()));
+        onView(allOf(withId(R.id.et_count), isDisplayed())).check(matches(isDisplayed()));
+        onView(allOf(withId(R.id.stat_sent), isDisplayed())).check(matches(withText("0")));
     }
 
     @Test public void logsScreenStartsEmpty() {
@@ -45,7 +47,7 @@ public class MainNavigationTest extends BaseUiTest {
 
     @Test public void settingsScreenListsPermissions() {
         tab(R.id.nav_settings);
-        onView(withText(R.string.perm_notifications)).check(matches(isDisplayed()));
+        onView(withText(R.string.perm_notifications)).perform(scrollTo()).check(matches(isDisplayed()));
         onView(withId(R.id.btn_save)).check(matches(isDisplayed()));
     }
 }
