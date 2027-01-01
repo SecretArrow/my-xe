@@ -86,7 +86,6 @@
     <string name="faucet_stat_cycles">Siklus IP</string>
     <string name="faucet_stat_sent">Tx sukses</string>
     <string name="faucet_stat_skipped">Dilewati</string>
-    <string name="faucet_ip">IP</string>
     <string name="faucet_config_title">Konfigurasi Faucet</string>
     <string name="faucet_requests">Request per wallet (0 = sampai rate limit)</string>
     <string name="faucet_delay">Jeda antar request (ms)</string>
@@ -123,7 +122,6 @@
     <string name="logs_filter_system">Sistem</string>
     <string name="logs_filter_network">Jaringan</string>
     <string name="logs_clear_confirm">Hapus semua log?</string>
-    <string name="log_detail_title">Detail Log</string>
     <string name="log_level">Level</string>
     <string name="log_category">Kategori</string>
     <string name="log_wallet">Wallet</string>
@@ -197,8 +195,10 @@
     <string name="accessibility_service_summary">Mengaktifkan/menonaktifkan mode pesawat melalui tile quick settings</string>
     <string name="accessibility_service_description">Digunakan untuk menyalakan dan mematikan mode pesawat secara otomatis saat faucet terkena rate limit, agar perangkat mendapat alamat IP baru. Layanan ini hanya membaca label tile quick settings dan menekan tile \"Mode pesawat\"; tidak membaca teks apa pun.</string>
     <string name="request_line">Wallet %1$d/%2$d · request %3$d/%4$s</string>
-    <string name="log_count">%1$d entri</string>
+    <string name="log_count" tools:ignore="PluralsCandidate">%1$d entri</string>
     <string name="ip_line">IP: %1$s → %2$s</string>
     <string name="stat_zero">0</string>
-    <string name="round_label">putaran %1$d</string>
+    <string name="request_line_round">Wallet %1$d/%2$d · request %3$d/%4$s · putaran %5$d</string>
+    <string name="default_wallet_count">10</string>
+    <string name="default_wallet_prefix">wallet</string>
 </resources>

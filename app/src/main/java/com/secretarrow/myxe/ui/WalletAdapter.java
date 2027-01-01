@@ -49,6 +49,7 @@ final class WalletAdapter extends ListAdapter<WalletEntry, WalletAdapter.VH> {
         this.callbacks = callbacks;
     }
 
+    @android.annotation.SuppressLint("NotifyDataSetChanged")
     void setBalances(Map<String, Balance> balances) {
         this.balances = balances;
         notifyDataSetChanged();

@@ -175,6 +175,7 @@ public final class SettingsFragment extends Fragment {
 
     // ---- permissions & access ----
 
+    @android.annotation.SuppressLint("BatteryLife")
     private void buildPermissionRows(LinearLayout parent) {
         parent.removeAllViews();
         Context ctx = requireContext();

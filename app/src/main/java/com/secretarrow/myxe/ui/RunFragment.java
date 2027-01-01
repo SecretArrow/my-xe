@@ -163,9 +163,11 @@ abstract class RunFragment extends Fragment implements RunManager.Listener {
         tvOverallPct.setText(overall + "%");
         progressWallet.setIndeterminate(mine && running && p.requestsPerWallet == 0 && p.phase != RunProgress.Phase.AIRPLANE);
         progressWallet.setProgressCompat(mine ? p.walletPercent() : 0, true);
+        String perWallet = p.requestsPerWallet == 0 ? "∞" : String.valueOf(p.requestsPerWallet);
         tvRequest.setText(mine && p.walletCount > 0
-                ? getString(R.string.request_line, p.walletIndex + 1, p.walletCount, p.requestIndex, p.requestsPerWallet == 0 ? "∞" : String.valueOf(p.requestsPerWallet))
-                        + (p.round > 0 ? " · " + getString(R.string.round_label, p.round + 1) : "")
+                ? p.round > 0
+                    ? getString(R.string.request_line_round, p.walletIndex + 1, p.walletCount, p.requestIndex, perWallet, p.round + 1)
+                    : getString(R.string.request_line, p.walletIndex + 1, p.walletCount, p.requestIndex, perWallet)
                 : "");
         renderStats(p, mine);
         if (mine && (!p.ipBefore.isEmpty() || !p.ipAfter.isEmpty())) {
