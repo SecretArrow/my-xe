@@ -81,7 +81,7 @@ abstract class BaseUiTest {
 
     /** Matcher for a view that must be on screen (several screens share ids because hidden screens stay in the hierarchy). */
     static org.hamcrest.Matcher<android.view.View> shown(int id) {
-        return org.hamcrest.Matchers.allOf(org.hamcrest.core.IsNot.not(androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility(androidx.view.Visibility.GONE)), androidx.test.espresso.matcher.ViewMatchers.withId(id), androidx.test.espresso.matcher.ViewMatchers.isDisplayed());
+        return org.hamcrest.Matchers.allOf(androidx.test.espresso.matcher.ViewMatchers.withId(id), androidx.test.espresso.matcher.ViewMatchers.isDisplayed());
     }
 
     void tab(int menuId) {

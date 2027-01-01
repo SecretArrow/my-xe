@@ -64,7 +64,7 @@ public class BlocksTest {
         assertEquals(ref.get("sigHex").getAsString(), key.signHex(h.bytes));
     }
 
-    @Test public void buildSendProducesSignedPowBlockJson() throws Exception {
+    @Test(timeout = 90000) public void buildSendProducesSignedPowBlockJson() throws Exception {
         Ed25519KeyPair key = kp("wallet2");
         BigInteger difficulty = new BigInteger("ffff000000000000", 16);
         Blocks.Built b = Blocks.buildSend(key, NETWORK, "0", BigInteger.valueOf(1000000), "XE",
@@ -90,7 +90,7 @@ public class BlocksTest {
         assertEquals(json.get("pow_nonce").getAsBigInteger(), b.nonce);
     }
 
-    @Test public void buildReceiveOmitsPubKeyWhenChained() throws Exception {
+    @Test(timeout = 90000) public void buildReceiveOmitsPubKeyWhenChained() throws Exception {
         Ed25519KeyPair key = kp("wallet7");
         Blocks.Built b = Blocks.buildReceive(key, NETWORK, V.getAsJsonObject("sendOpen").get("hashHex").getAsString(), BigInteger.ZERO, "XE", kp("wallet2").addressHex, BigInteger.TEN, BigInteger.ONE, () -> false);
         assertFalse(b.json.contains("pub_key"));
@@ -110,7 +110,7 @@ public class BlocksTest {
                 new String(new byte[65]).replace('\0', 'a'));
     }
 
-    @Test public void verifyKnownBlockAcceptsConsistentBlockAndRejectsTampering() throws Exception {
+    @Test(timeout = 90000) public void verifyKnownBlockAcceptsConsistentBlockAndRejectsTampering() throws Exception {
         Ed25519KeyPair key = kp("wallet2");
         Blocks.Built b = Blocks.buildSend(key, NETWORK, "0", BigInteger.valueOf(1000000), "XE", kp("wallet7").addressHex, BigInteger.valueOf(1), "", BigInteger.ONE, () -> false);
         JsonObject json = JsonParser.parseString(b.json).getAsJsonObject();

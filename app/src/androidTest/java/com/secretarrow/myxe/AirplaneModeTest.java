@@ -8,7 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.secretarrow.myxe.core.work.Shell;
 
-import org.junit.Assume.assumeTrue;
+import static org.junit.Assume.assumeTrue;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
