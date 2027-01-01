@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">My XE</string>
+    <string name="app_tagline">Wallet, faucet &amp; send untuk testnet XE</string>
+
+    <!-- bottom navigation -->
+    <string name="nav_wallets">Dompet</string>
+    <string name="nav_faucet">Faucet</string>
+    <string name="nav_send">Send</string>
+    <string name="nav_logs">Log</string>
+    <string name="nav_settings">Setelan</string>
+
+    <!-- generic -->
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_copy">Salin</string>
+    <string name="action_copied">Disalin ke clipboard</string>
+    <string name="action_start">Mulai</string>
+    <string name="action_stop">Berhenti</string>
+    <string name="action_pause">Jeda</string>
+    <string name="action_resume">Lanjutkan</string>
+    <string name="action_retry">Coba lagi</string>
+    <string name="action_refresh">Segarkan</string>
+    <string name="action_clear">Bersihkan</string>
+    <string name="action_export">Ekspor</string>
+    <string name="action_import">Impor</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_open_settings">Buka Setelan</string>
+    <string name="action_check">Periksa</string>
+    <string name="label_on">Aktif</string>
+    <string name="label_off">Nonaktif</string>
+    <string name="label_available">Tersedia</string>
+    <string name="label_unavailable">Tidak tersedia</string>
+
+    <!-- wallets -->
+    <string name="wallets_title">Dompet</string>
+    <string name="wallets_empty_title">Belum ada dompet</string>
+    <string name="wallets_empty_text">Buat dompet baru, impor dari file JSON (wallets.json), atau impor dari recovery phrase 24 kata.</string>
+    <string name="wallets_count">%1$d dompet</string>
+    <string name="wallets_total">Total saldo: %1$s %2$s</string>
+    <string name="wallet_add">Tambah Dompet</string>
+    <string name="wallet_action_create">Buat dompet baru</string>
+    <string name="wallet_action_import_file">Impor dari file JSON</string>
+    <string name="wallet_action_import_phrase">Impor dari recovery phrase</string>
+    <string name="wallet_action_export_all">Ekspor semua dompet ke JSON</string>
+    <string name="wallet_index">Index %1$d</string>
+    <string name="wallet_no_seed">Tanpa seed (hanya faucet)</string>
+    <string name="wallet_with_seed">Siap send</string>
+    <string name="wallet_balance_loading">Saldo: memuat…</string>
+    <string name="wallet_balance">Saldo: %1$s %2$s</string>
+    <string name="wallet_balance_pending">%1$s %2$s (+%3$s pending)</string>
+    <string name="wallet_balance_error">Saldo: gagal dimuat</string>
+    <string name="wallet_details_title">Detail Dompet</string>
+    <string name="wallet_rename">Ganti nama</string>
+    <string name="wallet_name">Nama</string>
+    <string name="wallet_delete">Hapus dompet</string>
+    <string name="wallet_delete_confirm">Hapus %1$s dari aplikasi? Dompet masih bisa diimpor kembali dari file atau recovery phrase.</string>
+    <string name="wallet_copy_address">Salin address</string>
+    <string name="wallet_reveal">Tampilkan</string>
+    <string name="wallet_hide">Sembunyikan</string>
+    <string name="create_title">Buat Dompet Baru</string>
+    <string name="create_count">Jumlah dompet</string>
+    <string name="create_prefix">Awalan nama</string>
+    <string name="create_password">Password vault (opsional, min. 8 karakter)</string>
+    <string name="create_password_hint">Kosongkan untuk membuat password unik per dompet</string>
+    <string name="create_button">Buat</string>
+    <string name="create_progress">Membuat %1$d / %2$d…</string>
+    <string name="create_done">%1$d dompet dibuat</string>
+    <string name="import_phrase_title">Impor dari Recovery Phrase</string>
+    <string name="import_phrase_hint">24 kata BIP39 dipisah spasi</string>
+    <string name="import_phrase_name">Nama (opsional)</string>
+    <string name="import_phrase_password">Password vault (opsional, min. 8 karakter)</string>
+    <string name="import_button">Impor</string>
+    <string name="import_file_title">Impor Dompet dari File</string>
+    <string name="import_file_replace">Ganti semua dompet yang ada</string>
+    <string name="import_file_skip_dup">Lewati alamat yang sudah ada</string>
+    <string name="import_done">%1$d dompet diimpor</string>
+    <string name="import_nothing">Tidak ada dompet baru untuk diimpor</string>
+    <string name="export_done">Dompet diekspor</string>
+    <string name="export_failed">Ekspor gagal: %1$s</string>
+    <string name="import_failed">Impor gagal: %1$s</string>
+    <string name="export_warning">File berisi recovery phrase, seed, dan password dalam teks biasa. Simpan dengan aman.</string>
+    <string name="wallet_mnemonic_warning">Jangan bagikan recovery phrase kepada siapa pun.</string>
+
+    <!-- faucet -->
+    <string name="faucet_status_title">Status</string>
+    <string name="faucet_state_idle">Siap</string>
+    <string name="faucet_state_running">Berjalan</string>
+    <string name="faucet_state_paused">Dijeda</string>
+    <string name="faucet_state_finished">Selesai</string>
+    <string name="faucet_state_airplane">Mengganti IP (airplane mode)</string>
+    <string name="faucet_current_none">Belum ada wallet aktif</string>
+    <string name="faucet_overall">Progres keseluruhan</string>
+    <string name="faucet_wallet_progress">Progres wallet ini</string>
+    <string name="faucet_stat_success">Sukses</string>
+    <string name="faucet_stat_failed">Gagal</string>
+    <string name="faucet_stat_limited">Rate limit</string>
+    <string name="faucet_stat_cycles">Siklus IP</string>
+    <string name="faucet_stat_sent">Tx sukses</string>
+    <string name="faucet_stat_skipped">Dilewati</string>
+    <string name="faucet_elapsed">Durasi</string>
+    <string name="faucet_ip">IP</string>
+    <string name="faucet_config_title">Konfigurasi Faucet</string>
+    <string name="faucet_requests">Request per wallet (0 = sampai rate limit)</string>
+    <string name="faucet_delay">Jeda antar request (ms)</string>
+    <string name="faucet_loop">Ulangi dari index 0 setelah dompet habis</string>
+    <string name="airplane_title">Airplane Mode (ganti IP saat rate limit)</string>
+    <string name="airplane_enable">Aktifkan airplane mode saat rate limit</string>
+    <string name="airplane_method">Metode</string>
+    <string name="airplane_method_root">Root (su)</string>
+    <string name="airplane_method_direct">ADB / WRITE_SECURE_SETTINGS</string>
+    <string name="airplane_method_accessibility">Accessibility</string>
+    <string name="airplane_on_seconds">Durasi mode pesawat ON (detik)</string>
+    <string name="airplane_net_timeout">Tunggu sinyal maksimal (detik)</string>
+    <string name="airplane_ip_retries">Ulangi siklus jika IP belum berubah (maks)</string>
+    <string name="airplane_require_new_ip">Pastikan IP publik berubah sebelum lanjut</string>
+    <string name="airplane_toggle_wifi">Matikan Wi-Fi saat siklus (paksa data seluler)</string>
+    <string name="airplane_parallel">Paralel (batch 25 wallet, tanpa airplane mode)</string>
+    <string name="airplane_method_unavailable">%1$s — %2$s</string>
+    <string name="send_config_title">Konfigurasi Send</string>
+    <string name="send_count">Tx per wallet</string>
+    <string name="send_random">Acak jumlah tx (±5)</string>
+    <string name="send_concurrency">Wallet diproses bersamaan</string>
+    <string name="send_delay">Jeda antar tx (detik, acak ±5; 0 = tanpa jeda)</string>
+    <string name="send_recipients">Maks penerima acak per wallet</string>
+    <string name="send_amount_info">Jumlah per tx: 5%%–11%% dari saldo (acak)</string>
+    <string name="send_hint_stop">HTTP 429 akan menghentikan semua wallet.</string>
+    <string name="run_message_none">—</string>
+
+    <!-- logs -->
+    <string name="logs_title">Log</string>
+    <string name="logs_empty_title">Belum ada log</string>
+    <string name="logs_empty_text">Aktivitas faucet, send, dan airplane mode akan muncul di sini.</string>
+    <string name="logs_filter_all">Semua</string>
+    <string name="logs_filter_faucet">Faucet</string>
+    <string name="logs_filter_send">Send</string>
+    <string name="logs_filter_airplane">Airplane</string>
+    <string name="logs_filter_wallet">Dompet</string>
+    <string name="logs_filter_system">Sistem</string>
+    <string name="logs_filter_network">Jaringan</string>
+    <string name="logs_clear_confirm">Hapus semua log?</string>
+    <string name="logs_export_done">Log diekspor</string>
+    <string name="log_detail_title">Detail Log</string>
+    <string name="log_time">Waktu</string>
+    <string name="log_level">Level</string>
+    <string name="log_category">Kategori</string>
+    <string name="log_wallet">Wallet</string>
+    <string name="log_address">Address</string>
+    <string name="log_http">HTTP</string>
+    <string name="log_duration">Durasi</string>
+    <string name="log_details">Detail</string>
+    <string name="log_id">ID</string>
+    <string name="log_copy_details">Salin detail</string>
+
+    <!-- settings -->
+    <string name="settings_title">Setelan</string>
+    <string name="settings_network">Jaringan</string>
+    <string name="settings_base_url">Base URL node</string>
+    <string name="settings_faucet_url">URL faucet</string>
+    <string name="settings_asset">Asset</string>
+    <string name="settings_user_agent">User-Agent</string>
+    <string name="settings_ip_url">URL cek IP publik (kosongkan untuk menonaktifkan)</string>
+    <string name="settings_timeout">Timeout request (detik)</string>
+    <string name="settings_proxy">Proxy (round-robin per request)</string>
+    <string name="settings_proxy_enable">Gunakan proxy</string>
+    <string name="settings_proxy_list">Satu proxy per baris — http://user:pass@host:port</string>
+    <string name="settings_display">Tampilan</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="settings_keep_screen_on">Layar tetap menyala saat aplikasi terbuka</string>
+    <string name="settings_resume_on_restart">Lanjutkan proses setelah aplikasi dimatai sistem</string>
+    <string name="settings_permissions">Izin &amp; Akses</string>
+    <string name="perm_notifications">Notifikasi</string>
+    <string name="perm_notifications_desc">Notifikasi progres layanan latar belakang</string>
+    <string name="perm_accessibility">Accessibility (mode pesawat)</string>
+    <string name="perm_accessibility_desc">Mengklik tile mode pesawat melalui layanan aksesibilitas</string>
+    <string name="perm_root">Root (su)</string>
+    <string name="perm_root_desc">Mengubah mode pesawat via perintah su</string>
+    <string name="perm_adb">ADB / WRITE_SECURE_SETTINGS</string>
+    <string name="perm_adb_desc">Alternatif tanpa root: adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="perm_battery">Optimasi baterai</string>
+    <string name="perm_battery_desc">Abaikan optimasi baterai agar proses latar belakang tidak dihentikan</string>
+    <string name="perm_airplane_test">Uji siklus airplane mode</string>
+    <string name="perm_airplane_test_desc">Coba ON → OFF → tunggu jaringan dengan metode terpilih</string>
+    <string name="perm_granted">Diberikan</string>
+    <string name="perm_denied">Belum</string>
+    <string name="perm_request">Beri Izin</string>
+    <string name="perm_enable">Aktifkan</string>
+    <string name="perm_service_running">Layanan aktif</string>
+    <string name="perm_service_off">Layanan mati</string>
+    <string name="perm_auto_enable">Aktifkan via root/adb</string>
+    <string name="perm_test">Uji</string>
+    <string name="perm_ignore">Abaikan</string>
+    <string name="perm_ignored">Diabaikan</string>
+    <string name="perm_not_ignored">Belum diabaikan</string>
+    <string name="settings_about">Tentang</string>
+    <string name="settings_version">Versi %1$s</string>
+    <string name="settings_source">Kode sumber: github.com/SecretArrow/my-xe</string>
+    <string name="settings_saved">Setelan disimpan</string>
+    <string name="settings_invalid">Nilai tidak valid: %1$s</string>
+    <string name="airplane_test_ok">Siklus berhasil (%1$s)</string>
+    <string name="airplane_test_fail">Siklus gagal: %1$s</string>
+    <string name="airplane_test_running">Menguji siklus airplane mode…</string>
+
+    <!-- notifications -->
+    <string name="channel_run">Proses berjalan</string>
+    <string name="channel_run_desc">Progres faucet/send yang berjalan di latar belakang</string>
+    <string name="channel_events">Peristiwa</string>
+    <string name="channel_events_desc">Peringatan, kesalahan, dan ringkasan saat proses selesai</string>
+    <string name="notif_preparing">Menyiapkan…</string>
+    <string name="notif_faucet_title">Faucet: wallet %1$d/%2$d</string>
+    <string name="notif_send_title">Send: wallet %1$d/%2$d</string>
+    <string name="notif_airplane">Airplane mode</string>
+    <string name="notif_airplane_text">Mengganti IP, menunggu sinyal…</string>
+    <string name="notif_paused">Dijeda</string>
+    <string name="notif_finished">%1$s selesai</string>
+    <string name="notif_channel_hint">Notifikasi progres di channel terpisah</string>
+
+    <!-- accessibility -->
+    <string name="accessibility_service_label">My XE — Mode Pesawat</string>
+    <string name="accessibility_service_summary">Mengaktifkan/menonaktifkan mode pesawat melalui tile quick settings</string>
+    <string name="accessibility_service_description">Digunakan untuk menyalakan dan mematikan mode pesawat secara otomatis saat faucet terkena rate limit, agar perangkat mendapat alamat IP baru. Layanan ini hanya membaca label tile quick settings dan menekan tile \"Mode pesawat\"; tidak membaca teks apa pun.</string>
+</resources>

@@ -1,0 +1,99 @@
+{
+  "wordlistCount": 2048,
+  "wordlistFirst": [
+    "abandon",
+    "ability",
+    "able"
+  ],
+  "wordlistLast": [
+    "zero",
+    "zone",
+    "zoo"
+  ],
+  "phrase7f": "legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth title",
+  "phrase2": "abandon amount liar amount expire adjust cage candy arch gather drum bullet absurd math era live bid rhythm alien crouch range attend journey unaware",
+  "seed2": "0a6d060f6242aece4b074e48e7d8166f792a9b2bb7b295fa5ac289eda7647290c3d80e7436d6e9e34e72769c06f6582192d0b57ae4a97e9e24c8972a770a57d9",
+  "seedAbandon": "3f0b3bd1b88884f63ab80f0e734d38b775a762e445de063db8d9f21bd17b4820a802a8ce431d59d074cb09363b4ae92c206a4d99c19d7f16dd59511bcf960b48",
+  "seedAbandonPass": "2e96af9144b855efd9a94946cb7e2bc9d48f7aa2c7af35ef94a22a67dfacaeac34c2607219fe9f259bd1e4f19e1e4f30065c2ecf4747a4291a32c712c14eb602",
+  "slipMaster": {
+    "keyHex": "2b4be7f19ee27bbf30c667b642d5f4aa69fd169872f8fc3059c08ebae2eb19e7",
+    "chainCodes": [
+      "90046a93de5380a72b5e45010748567d5ea02bbf6522f979e05c0d8d8ca9fffb"
+    ]
+  },
+  "slipPath": {
+    "keyHex": "8f94d394a8e8fd6b1bc2f3f49f5c47e385281d5c17e65324b0f62483e37e8793",
+    "chainCodes": [
+      "90046a93de5380a72b5e45010748567d5ea02bbf6522f979e05c0d8d8ca9fffb",
+      "8b59aa11380b624e81507a27fedda59fea6d0b779a778918a2fd3590e16e9c69",
+      "a320425f77d1b5c2505a6b1b27382b37368ee640e3557c315416801243552f14",
+      "2e69929e00b5ab250f49c3fb1c12f252de4fed2c1db88387094a0f8c4c9ccd6c",
+      "8f6d87f93d750e0efccda017d662a1b31a266e4a6f5993b15f5c1f07f74dd5cc",
+      "68789923a0cac2cd5a29172a475fe9e0fb14cd6adb5ad98a3fa70333e7afa230"
+    ]
+  },
+  "wallet2": {
+    "seedHex": "2956fc80d8606bebbe09dadb328c29f774bb0b951aef677c8fe31bf7d4aea89b",
+    "chainCodes": [
+      "b7748f82f2d8d78c6090edfdaf2c0ca8891af9fb8f8f4038d7d7ab46906b569a",
+      "1fe24da7d2cabfeb6906059fb6bcfc3ca2a69ed8c137f9cde457acf6034bbd89",
+      "6728e14bfead73c6f9d328a02fcbdb76621864777ad39a1d8a45007f818e2912",
+      "2f9d5dc1bfef5bbd5f6497c4da2d9478b0b467167b6cf411a66868df19f5605f"
+    ],
+    "pubKeyHex": "27a7717b576c805742c7c9249f0601810c0e985debd5bc89561e41952ce742c1",
+    "address": "e4063c50818e3f0aa4f7ba1252916c3fba3097b812f32200bc1f7230cecef02d"
+  },
+  "wallet7": {
+    "seedHex": "8cb28f2758da8f2ed689bc316630cd95b1431bcb98a90f563614829dcb82b40d",
+    "pubKeyHex": "4ecc1536e6c4bd56544ebbf9d4f5e7d6ad755137802e1c9aa6d132ab571c134c",
+    "address": "c652c77062d68acb4aa31dbe22e71cd06d6602b77f1fd4377331d2e1c68d9fce"
+  },
+  "wallet2Account1": {
+    "pubKeyHex": "c769e15c76645437d0ebd84beb99eebcee2627e9a9c48d800f0d80967f2acc31",
+    "address": "737a2bca1cb550aaa088c00de3fcd658419a93d0d1bb7648a246843ffff78014"
+  },
+  "vault": {
+    "password": "Hhhdghh5hvsh$j#x",
+    "salt": "AAECAwQFBgcICQoLDA0ODw==",
+    "iv": "EBESExQVFhcYGRob",
+    "phraseIv": "ICEiIyQlJicoKSor",
+    "keyHex": "91b205b68401954456f13ed2a8c3e6c380f9c413e638820bd324306cef519b3e",
+    "seedHex": "2956fc80d8606bebbe09dadb328c29f774bb0b951aef677c8fe31bf7d4aea89b",
+    "encryptedSeed": "0EIRO5YOJxaQV566T2a6fQD/Sw0fA/9hUcmAvUNjGUwMKImGQ+bZVVtcbeK4Hkq7",
+    "encryptedPhrase": "v5AE3AScVrkc7ZV8iAPdYjuFamXcmOwlOB7mVvVvmOODLr/9QpUivSLEcusfRod7o7NzER5x7Ct4zkDkbETZQy9Nyc0BHmSVISXis3k0OhdL1wi6EwYU2QWedwyB1OKthn7/44ne4Sq4Wt7zqobn/dYD8PSjI6C/9bNGTdiQd2KZe07cGowAGNFKg3Jdl/oGpELyLBCiBT53FXksDer6xTEUex9F"
+  },
+  "pow": {
+    "zeroNonceZeroHash": "6549d1f725ba0fd6",
+    "nonce123Hash": "b64b4746052019d1",
+    "blake2b8Empty": "e4a6a0577479b2b4",
+    "blake2b8Abc": "d8bb14d833d59559"
+  },
+  "sendOpen": {
+    "fields": {
+      "asset": "XE",
+      "account": "e4063c50818e3f0aa4f7ba1252916c3fba3097b812f32200bc1f7230cecef02d",
+      "previous": "0",
+      "balance": "1000000",
+      "timestamp": "1700000000123456789",
+      "destination": "c652c77062d68acb4aa31dbe22e71cd06d6602b77f1fd4377331d2e1c68d9fce",
+      "amount": "250000",
+      "representative": "",
+      "memo": "hi"
+    },
+    "canonicalHex": "02015845000000000000e4063c50818e3f0aa4f7ba1252916c3fba3097b812f32200bc1f7230cecef02d000000000000000000000000000000000000000000000000000000000000000000000000000f424017979cfe3d85cd15c652c77062d68acb4aa31dbe22e71cd06d6602b77f1fd4377331d2e1c68d9fce000000000003d0900000000000000000000000000000000000000000000000000000000000000000026869",
+    "hashHex": "3f4a56b103be49f387c93572a79997a9c5fce55716a90b24418f6992df06af55",
+    "sigHex": "e9e06a8cdb5ca5ce05acf152728b3a1ef627ecac1c89a1e915639039794ea3a2bc52041def315be973363fac573462cbbb71305589df4950715c1afa6508eb05",
+    "nonce": "7359123123879017584",
+    "powValue": "18446535423872023041"
+  },
+  "sendChained": {
+    "canonicalHex": "02015845000000000000e4063c50818e3f0aa4f7ba1252916c3fba3097b812f32200bc1f7230cecef02d3f4a56b103be49f387c93572a79997a9c5fce55716a90b24418f6992df06af5500000000000b71b017979cfe4368d78ec652c77062d68acb4aa31dbe22e71cd06d6602b77f1fd4377331d2e1c68d9fce000000000003d090000000000000000000000000000000000000000000000000000000000000000000",
+    "hashHex": "03ed0483cc135d2125d27f9d69e1afe6d06d3c768e9b726017de89371911a204"
+  },
+  "receiveOpen": {
+    "canonicalHex": "02025845000000000000c652c77062d68acb4aa31dbe22e71cd06d6602b77f1fd4377331d2e1c68d9fce0000000000000000000000000000000000000000000000000000000000000000000000000003d09017979cfe4a0843553f4a56b103be49f387c93572a79997a9c5fce55716a90b24418f6992df06af550000000000000000000000000000000000000000000000000000000000000000",
+    "hashHex": "6a410ed6d3afa5ff05631d7279881ae481b20cc57cd04e638b67e2cd7838b4bb",
+    "auxHex": "000000000000001278652f626c6f636b2f7075626b65792f7631000000000000004034656363313533366536633462643536353434656262663964346635653764366164373535313337383032653163396161366431333261623537316331333463",
+    "sigHex": "7c1e67bff0cd364444d1f01aeb7cc7b75582970910158f290c2b21e2431dac6105d7c193a12dfa8535749cbb7221888bbba1909f30906065862c584df099d505"
+  }
+}

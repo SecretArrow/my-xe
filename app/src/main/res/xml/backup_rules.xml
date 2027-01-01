@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wallet files hold plaintext recovery phrases: never include them in cloud/device backups. -->
+<full-backup-content>
+    <exclude domain="file" path="wallets.json" />
+    <exclude domain="file" path="logs.json" />
+    <exclude domain="file" path="run_state.json" />
+    <exclude domain="sharedpref" path="myxe_config.xml" />
+</full-backup-content>

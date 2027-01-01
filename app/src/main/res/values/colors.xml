@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material 3 light palette (green/teal brand for XE) -->
+    <color name="primary">#006C4C</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="primary_container">#89F8C7</color>
+    <color name="on_primary_container">#002114</color>
+    <color name="secondary">#4C6358</color>
+    <color name="on_secondary">#FFFFFF</color>
+    <color name="secondary_container">#CFE9D9</color>
+    <color name="on_secondary_container">#0A1F16</color>
+    <color name="tertiary">#3D6373</color>
+    <color name="on_tertiary">#FFFFFF</color>
+    <color name="tertiary_container">#C1E8FB</color>
+    <color name="on_tertiary_container">#001F2A</color>
+    <color name="error">#BA1A1A</color>
+    <color name="on_error">#FFFFFF</color>
+    <color name="error_container">#FFDAD6</color>
+    <color name="on_error_container">#410002</color>
+    <color name="background">#F5FBF5</color>
+    <color name="on_background">#171D1A</color>
+    <color name="surface">#F5FBF5</color>
+    <color name="on_surface">#171D1A</color>
+    <color name="surface_variant">#DBE5DD</color>
+    <color name="on_surface_variant">#404943</color>
+    <color name="outline">#707973</color>
+    <color name="outline_variant">#BFC9C1</color>
+    <color name="surface_container">#E9EFEA</color>
+    <color name="surface_container_high">#E3EAE5</color>
+    <color name="success">#2E7D32</color>
+    <color name="warning">#F9A825</color>
+    <color name="info">#1E88E5</color>
+    <color name="log_debug">#607D8B</color>
+    <color name="log_success">#2E7D32</color>
+    <color name="log_warn">#F9A825</color>
+    <color name="log_error">#C62828</color>
+    <color name="log_info">#1E88E5</color>
+    <color name="ic_launcher_background">#006C4C</color>
+</resources>

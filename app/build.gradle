@@ -1,0 +1,99 @@
+plugins {
+    id 'com.android.application'
+}
+
+def versionNameValue = (project.findProperty("MYXE_VERSION_NAME") ?: "1.0.0").toString()
+def versionCodeValue = (project.findProperty("MYXE_VERSION_CODE") ?: "1").toString().toInteger()
+// Keystore material is injected only through environment variables (CI secrets) - never committed.
+def keystoreFile = System.getenv("KEYSTORE_FILE")
+
+android {
+    namespace 'com.secretarrow.myxe'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.secretarrow.myxe"
+        minSdk 24
+        targetSdk 36
+        versionCode versionCodeValue
+        versionName versionNameValue
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreFile != null && file(keystoreFile).exists()) {
+                storeFile file(keystoreFile)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+    }
+
+    // One APK per ABI: my-xe_<version>_<abi>.apk (renamed in CI from app-<abi>-release.apk)
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'
+            universalApk false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError true
+        checkReleaseBuilds false
+        xmlReport true
+        htmlReport true
+        sarifReport true
+        disable 'AndroidGradlePluginVersion', 'GradleDependency', 'OldTargetApi'
+    }
+
+    testOptions {
+        unitTests.all {
+            it.maxHeapSize = "1g"
+            it.testLogging {
+                events "passed", "skipped", "failed"
+                exceptionFormat "full"
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
+
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.google.code.gson:gson:2.11.0'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.78.1'
+
+    testImplementation 'junit:junit:4.13.2'
+
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+    androidTestImplementation 'androidx.test:rules:1.7.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+}

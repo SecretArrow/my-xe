@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material 3 dark palette -->
+    <color name="primary">#6CDBAC</color>
+    <color name="on_primary">#003824</color>
+    <color name="primary_container">#005236</color>
+    <color name="on_primary_container">#89F8C7</color>
+    <color name="secondary">#B3CCC1</color>
+    <color name="on_secondary">#1F352B</color>
+    <color name="secondary_container">#354B41</color>
+    <color name="on_secondary_container">#CFE9D9</color>
+    <color name="tertiary">#A5CCDF</color>
+    <color name="on_tertiary">#073544</color>
+    <color name="tertiary_container">#244B5B</color>
+    <color name="on_tertiary_container">#C1E8FB</color>
+    <color name="error">#FFB4AB</color>
+    <color name="on_error">#690005</color>
+    <color name="error_container">#93000A</color>
+    <color name="on_error_container">#FFDAD6</color>
+    <color name="background">#0F1511</color>
+    <color name="on_background">#DEE4DF</color>
+    <color name="surface">#0F1511</color>
+    <color name="on_surface">#DEE4DF</color>
+    <color name="surface_variant">#404943</color>
+    <color name="on_surface_variant">#BFC9C1</color>
+    <color name="outline">#8A938C</color>
+    <color name="outline_variant">#404943</color>
+    <color name="surface_container">#1B211D</color>
+    <color name="surface_container_high">#252B27</color>
+    <color name="success">#81C784</color>
+    <color name="warning">#FFD54F</color>
+    <color name="info">#64B5F6</color>
+    <color name="log_debug">#90A4AE</color>
+    <color name="log_success">#81C784</color>
+    <color name="log_warn">#FFD54F</color>
+    <color name="log_error">#EF9A9A</color>
+    <color name="log_info">#64B5F6</color>
+</resources>
