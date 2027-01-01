@@ -127,22 +127,22 @@
                     android:orientation="horizontal">
 
                     <LinearLayout style="@style/StatsColumn">
-                        <TextView android:id="@+id/stat_success" style="@style/StatsValue" android:text="0" android:textColor="@color/log_success" />
+                        <TextView android:id="@+id/stat_success" style="@style/StatsValue" android:text="@string/stat_zero" android:textColor="@color/log_success" />
                         <TextView style="@style/StatsLabel" android:text="@string/faucet_stat_success" />
                     </LinearLayout>
 
                     <LinearLayout style="@style/StatsColumn">
-                        <TextView android:id="@+id/stat_failed" style="@style/StatsValue" android:text="0" android:textColor="@color/log_error" />
+                        <TextView android:id="@+id/stat_failed" style="@style/StatsValue" android:text="@string/stat_zero" android:textColor="@color/log_error" />
                         <TextView style="@style/StatsLabel" android:text="@string/faucet_stat_failed" />
                     </LinearLayout>
 
                     <LinearLayout style="@style/StatsColumn">
-                        <TextView android:id="@+id/stat_limited" style="@style/StatsValue" android:text="0" android:textColor="@color/log_warn" />
+                        <TextView android:id="@+id/stat_limited" style="@style/StatsValue" android:text="@string/stat_zero" android:textColor="@color/log_warn" />
                         <TextView style="@style/StatsLabel" android:text="@string/faucet_stat_limited" />
                     </LinearLayout>
 
                     <LinearLayout style="@style/StatsColumn">
-                        <TextView android:id="@+id/stat_cycles" style="@style/StatsValue" android:text="0" android:textColor="@color/log_info" />
+                        <TextView android:id="@+id/stat_cycles" style="@style/StatsValue" android:text="@string/stat_zero" android:textColor="@color/log_info" />
                         <TextView style="@style/StatsLabel" android:text="@string/faucet_stat_cycles" />
                     </LinearLayout>
                 </LinearLayout>
@@ -229,8 +229,7 @@
                         android:id="@+id/et_requests"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
-                        android:text="100" />
+                        android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -243,8 +242,7 @@
                         android:id="@+id/et_delay"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
-                        android:text="3000" />
+                        android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
@@ -317,8 +315,7 @@
                         android:id="@+id/et_airplane_on"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
-                        android:text="8" />
+                        android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -331,8 +328,7 @@
                         android:id="@+id/et_net_timeout"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
-                        android:text="90" />
+                        android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -345,8 +341,7 @@
                         android:id="@+id/et_ip_retries"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
-                        android:text="3" />
+                        android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch

@@ -127,17 +127,17 @@
                     android:orientation="horizontal">
 
                     <LinearLayout style="@style/StatsColumn">
-                        <TextView android:id="@+id/stat_sent" style="@style/StatsValue" android:text="0" android:textColor="@color/log_success" />
+                        <TextView android:id="@+id/stat_sent" style="@style/StatsValue" android:text="@string/stat_zero" android:textColor="@color/log_success" />
                         <TextView style="@style/StatsLabel" android:text="@string/faucet_stat_sent" />
                     </LinearLayout>
 
                     <LinearLayout style="@style/StatsColumn">
-                        <TextView android:id="@+id/stat_failed" style="@style/StatsValue" android:text="0" android:textColor="@color/log_error" />
+                        <TextView android:id="@+id/stat_failed" style="@style/StatsValue" android:text="@string/stat_zero" android:textColor="@color/log_error" />
                         <TextView style="@style/StatsLabel" android:text="@string/faucet_stat_failed" />
                     </LinearLayout>
 
                     <LinearLayout style="@style/StatsColumn">
-                        <TextView android:id="@+id/stat_skipped" style="@style/StatsValue" android:text="0" android:textColor="@color/log_warn" />
+                        <TextView android:id="@+id/stat_skipped" style="@style/StatsValue" android:text="@string/stat_zero" android:textColor="@color/log_warn" />
                         <TextView style="@style/StatsLabel" android:text="@string/faucet_stat_skipped" />
                     </LinearLayout>
                 </LinearLayout>
@@ -222,8 +222,7 @@
                         android:id="@+id/et_count"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
-                        android:text="1" />
+                        android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
@@ -243,8 +242,7 @@
                         android:id="@+id/et_concurrency"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
-                        android:text="4" />
+                        android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -257,8 +255,7 @@
                         android:id="@+id/et_delay"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
-                        android:text="25" />
+                        android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -271,8 +268,7 @@
                         android:id="@+id/et_recipients"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
-                        android:text="5" />
+                        android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <TextView

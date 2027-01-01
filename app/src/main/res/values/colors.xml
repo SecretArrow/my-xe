@@ -25,15 +25,9 @@
     <color name="on_surface_variant">#404943</color>
     <color name="outline">#707973</color>
     <color name="outline_variant">#BFC9C1</color>
-    <color name="surface_container">#E9EFEA</color>
-    <color name="surface_container_high">#E3EAE5</color>
-    <color name="success">#2E7D32</color>
-    <color name="warning">#F9A825</color>
-    <color name="info">#1E88E5</color>
     <color name="log_debug">#607D8B</color>
     <color name="log_success">#2E7D32</color>
     <color name="log_warn">#F9A825</color>
     <color name="log_error">#C62828</color>
     <color name="log_info">#1E88E5</color>
-    <color name="ic_launcher_background">#006C4C</color>
 </resources>

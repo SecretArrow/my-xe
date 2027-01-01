@@ -13,7 +13,7 @@ android {
 
     defaultConfig {
         applicationId "com.secretarrow.myxe"
-        minSdk 24
+        minSdk 26
         targetSdk 36
         versionCode versionCodeValue
         versionName versionNameValue

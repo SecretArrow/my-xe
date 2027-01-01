@@ -116,5 +116,4 @@
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <style name="Theme.MyXe.Splash" parent="Theme.MyXe" />
 </resources>
