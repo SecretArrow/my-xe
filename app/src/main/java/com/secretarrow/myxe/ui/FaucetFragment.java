@@ -168,10 +168,10 @@ public final class FaucetFragment extends RunFragment {
 
     @Override
     protected void renderStats(RunProgress p, boolean mine) {
-        view(R.id.stat_success).setText(String.valueOf(mine ? p.success : 0));
-        view(R.id.stat_failed).setText(String.valueOf(mine ? p.failed : 0));
-        view(R.id.stat_limited).setText(String.valueOf(mine ? p.rateLimited : 0));
-        view(R.id.stat_cycles).setText(String.valueOf(mine ? p.cycles : 0));
+        text(R.id.stat_success).setText(String.valueOf(mine ? p.success : 0));
+        text(R.id.stat_failed).setText(String.valueOf(mine ? p.failed : 0));
+        text(R.id.stat_limited).setText(String.valueOf(mine ? p.rateLimited : 0));
+        text(R.id.stat_cycles).setText(String.valueOf(mine ? p.cycles : 0));
     }
 
 }

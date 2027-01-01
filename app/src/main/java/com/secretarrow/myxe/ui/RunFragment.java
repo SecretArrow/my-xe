@@ -179,7 +179,11 @@ abstract class RunFragment extends Fragment implements RunManager.Listener {
         if (mine && running && p.isRunning()) main.postDelayed(ticker, 1000);
     }
 
-    protected <T extends View> T view(int id) {
+    protected View view(int id) {
+        return requireView().findViewById(id);
+    }
+
+    protected TextView text(int id) {
         return requireView().findViewById(id);
     }
 

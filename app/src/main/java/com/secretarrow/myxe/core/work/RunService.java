@@ -68,7 +68,7 @@ public final class RunService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        createChannels();
+        createChannels(this);
         RunManager.get(this).addListener(listener);
     }
 

@@ -66,8 +66,8 @@ public final class SendFragment extends RunFragment {
 
     @Override
     protected void renderStats(RunProgress p, boolean mine) {
-        view(R.id.stat_sent).setText(String.valueOf(mine ? p.success : 0));
-        view(R.id.stat_failed).setText(String.valueOf(mine ? p.failed : 0));
-        view(R.id.stat_skipped).setText(String.valueOf(mine ? p.skipped : 0));
+        text(R.id.stat_sent).setText(String.valueOf(mine ? p.success : 0));
+        text(R.id.stat_failed).setText(String.valueOf(mine ? p.failed : 0));
+        text(R.id.stat_skipped).setText(String.valueOf(mine ? p.skipped : 0));
     }
 }

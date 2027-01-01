@@ -341,7 +341,7 @@ public final class SendEngine extends Engine {
                 consecutiveFailures = 0;
                 progress.success = progress.success + 1;
                 emit(LogEntry.of(LogLevel.SUCCESS, LogCategory.SEND, "[" + name + "] tx " + state.sent + "/" + target,
-                        formatMicro(amount) + " " + asset + " (" + formatPct(pctBps) + ") → " + WalletEntry.shortHex(recipient) + "  " + WalletEntry.shortHex(h, 10, 6))
+                        formatMicro(amount) + " " + asset + " (" + formatPct(pctBps) + ") → " + WalletEntry.shortHex(recipient, 8, 6) + "  " + WalletEntry.shortHex(h, 10, 6))
                         .wallet(w.index, name, w.address)
                         .detail("Amount", amount.toString(), "Persen", formatPct(pctBps), "Penerima", recipient, "Block hash", h, "Signature", b.signature, "PoW nonce", b.nonce)
                         .http(200, System.currentTimeMillis() - start));

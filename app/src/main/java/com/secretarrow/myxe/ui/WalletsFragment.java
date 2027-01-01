@@ -244,10 +244,10 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
                         int batch = Math.min(10, count - done);
                         created.addAll(store.createWallets(batch, prefix, password));
                         done += batch;
-                        int d = done;
+                        int doneNow = done;
                         if (getView() != null) requireActivity().runOnUiThread(() -> {
-                            progress.setProgress(d);
-                            tvProgress.setText(getString(R.string.create_progress, d, count));
+                            progress.setProgress(doneNow);
+                            tvProgress.setText(getString(R.string.create_progress, doneNow, count));
                         });
                     }
                     LogStore.get(requireContext()).add(LogEntry.of(LogLevel.SUCCESS, LogCategory.WALLET, "Wallet dibuat",

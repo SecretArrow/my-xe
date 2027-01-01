@@ -237,8 +237,9 @@ public final class WalletEntry {
         return s == null ? null : s.trim().toLowerCase(Locale.ROOT);
     }
 
-    private static String firstNonNull(String a, String b) {
-        return a != null ? a : b;
+    private static String firstNonNull(String... values) {
+        for (String v : values) if (v != null) return v;
+        return null;
     }
 
     private static int intOrDefault(JsonObject o, String key, int def) {

@@ -127,7 +127,7 @@ public final class Blocks {
         ByteBuffer bb = ByteBuffer.allocate(8 + bytes.length);
         bb.putLong(bytes.length);
         bb.put(bytes);
-        return bb;
+        return bb.array();
     }
 
     /**
