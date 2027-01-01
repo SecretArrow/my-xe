@@ -28,7 +28,7 @@ public class BlocksTest {
         byte[] canonical = Blocks.marshalSendCanonical(f.get("asset").getAsString(), f.get("account").getAsString(), f.get("previous").getAsString(),
                 new BigInteger(f.get("balance").getAsString()), new BigInteger(f.get("timestamp").getAsString()), f.get("destination").getAsString(),
                 new BigInteger(f.get("amount").getAsString()), "", f.get("memo").getAsString());
-        assertEquals(164, canonical.length); // 163 + 1 memo byte
+        assertEquals(165, canonical.length); // 163 + 2 memo bytes ("hi")
         assertEquals(ref.get("canonicalHex").getAsString(), Hex.encode(canonical));
         Ed25519KeyPair key = kp("wallet2");
         Blocks.Hashed h = Blocks.hashCanonical(NETWORK, canonical, Blocks.marshalBlockAux(key.pubKeyHex));
@@ -92,7 +92,7 @@ public class BlocksTest {
 
     @Test public void buildReceiveOmitsPubKeyWhenChained() throws Exception {
         Ed25519KeyPair key = kp("wallet7");
-        Blocks.Built b = Blocks.buildReceive(key, NETWORK, "abc", BigInteger.ZERO, "XE", kp("wallet2").addressHex, BigInteger.TEN, BigInteger.ONE, () -> false);
+        Blocks.Built b = Blocks.buildReceive(key, NETWORK, V.getAsJsonObject("sendOpen").get("hashHex").getAsString(), BigInteger.ZERO, "XE", kp("wallet2").addressHex, BigInteger.TEN, BigInteger.ONE, () -> false);
         assertFalse(b.json.contains("pub_key"));
         assertTrue(b.json.contains("\"type\":\"receive\""));
         assertTrue(b.json.contains("\"source\":\"" + kp("wallet2").addressHex + "\""));

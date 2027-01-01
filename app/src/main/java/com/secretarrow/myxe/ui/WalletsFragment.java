@@ -207,6 +207,8 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
         TextInputEditText etCount = v.findViewById(R.id.et_count);
         TextInputEditText etPrefix = v.findViewById(R.id.et_prefix);
         TextInputEditText etPassword = v.findViewById(R.id.et_password);
+        etCount.setText("10");
+        etPrefix.setText("wallet");
         TextInputLayout tilCount = til(etCount);
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.create_title)
