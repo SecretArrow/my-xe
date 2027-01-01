@@ -18,6 +18,7 @@ import com.secretarrow.myxe.core.net.XeApi;
 import com.secretarrow.myxe.core.wallet.WalletEntry;
 import com.secretarrow.myxe.core.wallet.WalletStore;
 
+import java.io.IOException;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -202,7 +203,7 @@ public final class SendEngine extends Engine {
         return randomInt(min, max + 1) * 1000L;
     }
 
-    private WalletResult processWallet(WalletEntry w, List<String> targets, int maxPool) {
+    private WalletResult processWallet(WalletEntry w, List<String> targets, int maxPool) throws IOException {
         WalletResult state = new WalletResult();
         state.status = "done";
         String name = w.name == null ? "wallet-" + (w.index + 1) : w.name;
