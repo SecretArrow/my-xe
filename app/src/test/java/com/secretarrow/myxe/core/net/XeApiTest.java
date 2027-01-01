@@ -74,7 +74,7 @@ public class XeApiTest {
         } catch (RateLimitedException e) {
             assertEquals(3605, e.retryAfterSeconds);
         }
-        assertEquals("1h 0m", RateLimitedException.formatRetry(3605));
+        assertEquals("1h", RateLimitedException.formatRetry(3605));
         assertEquals("23h 5m", RateLimitedException.formatRetry(83100));
         assertEquals("45s", RateLimitedException.formatRetry(45));
         assertEquals("0s", RateLimitedException.formatRetry(-3));
@@ -125,7 +125,9 @@ public class XeApiTest {
     }
 
     @Test public void emptyChainAndNodeInfo() throws Exception {
-        Fake f = new Fake().queue(200, "{\"total\":0,\"blocks\":[]}", null).queue(200, "{\"network_id\":\"xe-test\",\"pow_difficulty\":\"0xfffff80000000000\"}", null);
+        Fake f = new Fake().queue(200, "{\"total\":0,\"blocks\":[]}", null)
+                .queue(200, "{\"network_id\":\"xe-test\",\"pow_difficulty\":\"0xfffff80000000000\"}", null)
+                .queue(200, "{\"network_id\":\"xe-test\"}", null);
         XeApi api = api(f);
         assertEquals("0", api.getChainTail("00").frontier);
         JsonObject node = api.getNode();

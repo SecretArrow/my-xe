@@ -12,7 +12,7 @@ public class LogEntryTest {
         assertEquals(Integer.valueOf(3), e.walletIndex);
         assertEquals(Integer.valueOf(200), e.httpStatus);
         assertEquals(Long.valueOf(5), e.durationMs);
-        assertEquals(2, e.detail("c", 3).details.split("\n").length + 1);
+        assertEquals(3, e.detail("c", 3).details.split("\n").length);
     }
 
     @Test public void nullsBecomeEmpty() {

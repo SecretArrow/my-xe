@@ -34,6 +34,8 @@ public class VaultCryptoTest {
     public void decryptWithWrongKeyFails() {
         byte[] key = new byte[32];
         byte[] ct = VaultCrypto.encrypt(key, new byte[12], "hello".getBytes());
-        VaultCrypto.decrypt(new byte[32], new byte[12], ct);
+        byte[] wrongKey = new byte[32];
+        wrongKey[0] = 1;
+        VaultCrypto.decrypt(wrongKey, new byte[12], ct);
     }
 }

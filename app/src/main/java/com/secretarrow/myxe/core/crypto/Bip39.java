@@ -22,7 +22,8 @@ public final class Bip39 {
     public static final int ENTROPY_BYTES = 32;
     public static final int WORD_COUNT = 24;
 
-    private static final Pattern WHITE_SPACE = Pattern.compile("\\p{White_Space}+");
+    /** Unicode white space (JS \p{White_Space}); (?U) makes \s Unicode-aware. */
+    private static final Pattern WHITE_SPACE = Pattern.compile("(?U)\\s+");
 
     private Bip39() {}
 

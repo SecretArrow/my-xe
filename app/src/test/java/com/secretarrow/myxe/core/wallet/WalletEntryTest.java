@@ -60,8 +60,8 @@ public class WalletEntryTest {
     }
 
     @Test public void fromJsonToleratesMissingVaultFieldsAndNormalizesHex() {
-        String minimal = "{\"index\":2,\"name\":\"x\",\"address\":\"" + "AB" + "00000000000000000000000000000000000000000000000000000000000000cd"
-                + "\",\"seed_hex\":\"AA000000000000000000000000000000000000000000000000000000000000bb\"}";
+        String minimal = "{\"index\":2,\"name\":\"x\",\"address\":\"" + "AB" + "000000000000000000000000000000000000000000000000000000000000cd"
+                + "\",\"seed_hex\":\"" + "AA" + "000000000000000000000000000000000000000000000000000000000000bb" + "\"}";
         WalletEntry e = WalletEntry.fromJson(JsonParser.parseString(minimal));
         assertEquals(2, e.index);
         assertTrue(e.address.startsWith("ab") && e.address.endsWith("cd"));

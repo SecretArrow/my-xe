@@ -45,7 +45,7 @@ public final class Pow {
     }
 
     public static byte[] blake2b(byte[] input, int outputBytes) {
-        Blake2bDigest digest = new Blake2bDigest(outputBytes);
+        Blake2bDigest digest = new Blake2bDigest(outputBytes * 8); // Bouncy Castle takes the digest size in BITS
         digest.update(input, 0, input.length);
         byte[] out = new byte[outputBytes];
         digest.doFinal(out, 0);
@@ -90,7 +90,7 @@ public final class Pow {
             msg[7] = (byte) (hi >>> 24);
             // A fresh digest per attempt mirrors blake2b(msg, 8) in pow.js and avoids relying on
             // provider-specific reset semantics; the allocation is negligible next to the compression.
-            Blake2bDigest blake = new Blake2bDigest(8);
+            Blake2bDigest blake = new Blake2bDigest(64); // 64 bits = 8-byte digest
             blake.update(msg, 0, msg.length);
             blake.doFinal(digest, 0);
             if (digestAtLeast(digest, diff)) {
