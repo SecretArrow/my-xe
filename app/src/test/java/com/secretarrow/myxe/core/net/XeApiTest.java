@@ -152,7 +152,7 @@ public class XeApiTest {
         assertEquals("h", api(f).postBlock("/api/blocks/receive", "{}").get("hash").getAsString());
     }
 
-    @Test public void base urlTrailingSlashesAreStripped() {
+    @Test public void baseUrlTrailingSlashesAreStripped() {
         assertEquals("https://x.y", XeApi.stripTrailingSlash("https://x.y///"));
         assertEquals("", XeApi.stripTrailingSlash(null));
     }
