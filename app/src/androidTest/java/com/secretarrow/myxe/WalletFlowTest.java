@@ -19,6 +19,7 @@ import static androidx.test.espresso.action.ViewActions.longClick;
 import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.hasMinimumChildCount;
+import static androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
@@ -61,7 +62,7 @@ public class WalletFlowTest extends BaseUiTest {
         onView(withText(R.string.wallet_rename)).perform(click());
         onView(withText(R.string.wallet_rename)).check(matches(isDisplayed())); // dialog title
         // the EditText is the only EditText in the dialog
-        onView(withText("wallet-1")).perform(replaceText("dompet-utama"), closeSoftKeyboard());
+        onView(allOf(isAssignableFrom(android.widget.EditText.class), isDisplayed())).perform(replaceText("dompet-utama"), closeSoftKeyboard());
         onView(withText(R.string.action_save)).perform(click());
         waitFor(() -> "dompet-utama".equals(WalletStore.get(InstrumentationRegistry.getInstrumentation().getTargetContext()).load().get(0).name), 10000);
         onView(withText("dompet-utama")).check(matches(isDisplayed()));
