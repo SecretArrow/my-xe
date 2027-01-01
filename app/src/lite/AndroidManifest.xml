@@ -6,5 +6,6 @@
 
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
-        tools:node="remove" />
+        tools:node="remove"
+        tools:ignore="ProtectedPermissions" />
 </manifest>
