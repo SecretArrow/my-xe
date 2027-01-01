@@ -148,18 +148,18 @@ public final class WalletStore {
 
     /** Replaces the wallet at the given list position (after rename) with a new entry object so list diffs detect the change. */
     public synchronized void rename(int position, String newName) {
-        List<WalletEntry> all = load();
-        if (position < 0 || position >= all.size()) return;
-        WalletEntry renamed = WalletEntry.fromJson(all.get(position).toJson());
+        load();
+        if (position < 0 || position >= cache.size()) return;
+        WalletEntry renamed = WalletEntry.fromJson(cache.get(position).toJson());
         renamed.name = newName;
-        all.set(position, renamed);
+        cache.set(position, renamed);
         save();
     }
 
     public synchronized void remove(int position) {
-        List<WalletEntry> all = load();
-        if (position < 0 || position >= all.size()) return;
-        all.remove(position);
+        load();
+        if (position < 0 || position >= cache.size()) return;
+        cache.remove(position);
         save();
     }
 
