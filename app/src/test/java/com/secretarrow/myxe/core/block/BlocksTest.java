@@ -78,7 +78,7 @@ public class BlocksTest {
         assertEquals("750000", json.get("balance").getAsString());
         assertEquals("250000", json.get("amount").getAsString());
         // uint64 fields are bare decimal literals (not quoted) — timestamps exceed 2^53
-        assertTrue(b.json.contains("\"timestamp\":170"));
+        assertTrue(b.json.matches("(?s).*\"timestamp\":\\d{19}.*")); // 19-digit ns timestamp, unquoted
         assertTrue(b.json.matches("(?s).*\"pow_nonce\":\\d+}.*"));
         assertTrue(json.get("timestamp").getAsBigInteger().compareTo(BigInteger.valueOf(1700000000000000000L)) > 0);
         Blocks.Hashed h = Blocks.hashCanonical(NETWORK, Blocks.marshalSendCanonical("XE", key.addressHex, "0", BigInteger.valueOf(750000),

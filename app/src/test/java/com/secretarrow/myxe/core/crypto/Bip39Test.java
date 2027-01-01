@@ -39,7 +39,8 @@ public class Bip39Test {
     @Test public void seedMatchesReferenceAndBip39Vectors() {
         assertEquals(V.get("seed2").getAsString(), Hex.encode(Bip39.seed(V.get("phrase2").getAsString(), "")));
         String allAbandon = String.join(" ", java.util.Collections.nCopies(23, "abandon")) + " about";
-        assertEquals("c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+        // cross-checked independently with Python's hashlib.pbkdf2_hmac("sha512", phrase, "mnemonic", 2048, 64)
+        assertEquals("3f0b3bd1b88884f63ab80f0e734d38b775a762e445de063db8d9f21bd17b4820a802a8ce431d59d074cb09363b4ae92c206a4d99c19d7f16dd59511bcf960b48",
                 Hex.encode(Bip39.seed(allAbandon, "")));
         assertEquals(V.get("seedAbandon").getAsString(), Hex.encode(Bip39.seed(allAbandon, "")));
         assertEquals(V.get("seedAbandonPass").getAsString(), Hex.encode(Bip39.seed(allAbandon, "TREZOR")));
