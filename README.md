@@ -30,12 +30,22 @@ Porting native Android (**Java murni**, tanpa Kotlin/JavaScript) dari tooling No
 | | Full (`my-xe_<version>_<abi>.apk`) | Lite (`my-xe-lite_<version>_<abi>.apk`, `applicationId com.secretarrow.myxe.lite`) |
 |---|---|---|
 | Faucet, send, dompet, log, airplane via Accessibility | ✓ | ✓ |
-| Airplane mode via **Root (su)** | ✓ | ✗ (UI disembunyikan, jalur eksekusi dimatikan) |
-| Airplane mode via **ADB / WRITE_SECURE_SETTINGS** | ✓ | ✗ |
+| Airplane mode via **Root (su)** | ✓ | ✗ (kode shell dikecualikan dari APK Lite) |
+| Airplane mode via **ADB / WRITE_SECURE_SETTINGS** | ✓ | ✗ (permission juga dihapus dari manifest Lite) |
 | Opsi matikan Wi-Fi saat siklus | ✓ | ✗ (butuh shell root/adb) |
 | Aktifkan accessibility otomatis via root/adb | ✓ | ✗ (aktifkan manual di Pengaturan → Aksesibilitas) |
 
-Keduanya bisa terpasang berdampingan. Flavor didefinisikan di `app/build.gradle` (`productFlavors`); Lite dibedakan lewat `BuildConfig.LITE`.
+Keduanya bisa terpasang berdampingan. Flavor didefinisikan di `app/build.gradle` (`productFlavors`); Lite dibedakan lewat `BuildConfig.LITE`, dengan `src/full/java/.../Shell.java` (implementasi root/adb) hanya ada di flavor full dan stub tanpa eksekusi perintah di `src/lite/java/.../Shell.java`.
+
+## Play Protect memblokir APK?
+
+Normal untuk APK sideload yang dibuat sendiri — keputusan Play Protect ada di sisi server dan tidak bisa dinonaktifkan dari kode aplikasi:
+
+1. **Reputasi nol**: signature keystore kita baru, tidak pernah dikenal Google; setiap build baru punya hash baru.
+2. **Pola perilaku**: aplikasi otomatis yang memakai Accessibility untuk menekan tile sistem, mengubah airplane mode, meminta pengecualian baterai, dan mengirim banyak request jaringan — mirip pola yang dianggap "berisiko" oleh heuristik Play Protect.
+3. **Cara tetap memasang**: pada dialog Play Protect pilih **Lihat detail lainnya → Tetap instal**; atau sementara matikan pemindaian (Play Store → profil → Play Protect → ikon roda gigi → matikan "Pindai aplikasi dengan Play Protect"), instal, lalu nyalakan kembali. Tekan "Kirim ke Google" saat ada opsi laporan supaya signature ini mulai dikenali (semakin banyak feedback, semakin cepat dikenali).
+4. **Mengurangi pemicu**: gunakan varian **Lite** (tanpa kode root/adb, tanpa WRITE_SECURE_SETTINGS di manifest) bila perangkat Anda tidak butuh root/adb, dan selalu update ke rilis terbaru. Tidak ada jaminan — Google yang memutuskan.
+5. Matikan Play Protect hanya sementara; mematikannya permanen menurunkan keamanan perangkat.
 
 ## Build
 
