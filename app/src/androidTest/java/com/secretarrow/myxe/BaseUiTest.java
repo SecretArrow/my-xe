@@ -48,6 +48,7 @@ abstract class BaseUiTest {
         if (scenario != null) scenario.close();
     }
 
+    /** Waits for a background condition; fails the test loudly instead of continuing when it never becomes true. */
     static void waitFor(BooleanSupplier condition, long timeoutMs) {
         long until = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < until) {
@@ -57,9 +58,10 @@ abstract class BaseUiTest {
                 Thread.sleep(200);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                return;
+                break;
             }
         }
+        throw new AssertionError("condition not met within " + timeoutMs + " ms");
     }
 
     /** Selects a bottom-navigation item by menu id. */

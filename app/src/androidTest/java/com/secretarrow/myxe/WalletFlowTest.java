@@ -83,6 +83,17 @@ public class WalletFlowTest extends BaseUiTest {
         onView(shown(R.id.list)).check(matches(hasMinimumChildCount(1)));
     }
 
+    @Test public void deleteWalletRemovesItFromStorage() {
+        createWallets(1);
+        onView(allOf(withId(R.id.tv_name), withText("wallet-1"), isDisplayed())).perform(longClick());
+        onView(withText(R.string.wallet_delete)).perform(click());
+        onView(withText(R.string.wallet_delete)).check(matches(isDisplayed())); // confirmation dialog title/button
+        onView(allOf(withText(R.string.wallet_delete), isDisplayed())).perform(click());
+        waitFor(() -> WalletStore.get(InstrumentationRegistry.getInstrumentation().getTargetContext()).count() == 0, 10000);
+        onView(withText(R.string.wallets_empty_title)).check(matches(isDisplayed()));
+        onView(withId(R.id.tv_wallet_count)).check(matches(withText("0 dompet")));
+    }
+
     @Test public void chipLabelsReflectSeedAvailability() {
         createWallets(1);
         onView(allOf(withId(R.id.chip_seed), isDisplayed())).check(matches(withText(R.string.wallet_with_seed)));
