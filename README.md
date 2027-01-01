@@ -25,6 +25,18 @@ Porting native Android (**Java murni**, tanpa Kotlin/JavaScript) dari tooling No
 - **Izin**: layanan pusat izin di Setelan (notifikasi, aksesibilitas, root, adb, optimasi baterai, uji siklus airplane mode).
 - Tema terang/gelap/sistem (Material 3), responsif, tanpa Snackbar/Toast (dialog & status inline).
 
+## Versi Full vs Lite
+
+| | Full (`my-xe_<version>_<abi>.apk`) | Lite (`my-xe-lite_<version>_<abi>.apk`, `applicationId com.secretarrow.myxe.lite`) |
+|---|---|---|
+| Faucet, send, dompet, log, airplane via Accessibility | ✓ | ✓ |
+| Airplane mode via **Root (su)** | ✓ | ✗ (UI disembunyikan, jalur eksekusi dimatikan) |
+| Airplane mode via **ADB / WRITE_SECURE_SETTINGS** | ✓ | ✗ |
+| Opsi matikan Wi-Fi saat siklus | ✓ | ✗ (butuh shell root/adb) |
+| Aktifkan accessibility otomatis via root/adb | ✓ | ✗ (aktifkan manual di Pengaturan → Aksesibilitas) |
+
+Keduanya bisa terpasang berdampingan. Flavor didefinisikan di `app/build.gradle` (`productFlavors`); Lite dibedakan lewat `BuildConfig.LITE`.
+
 ## Build
 
 Semua build berjalan di GitHub Actions (`.github/workflows/android-ci.yml`):

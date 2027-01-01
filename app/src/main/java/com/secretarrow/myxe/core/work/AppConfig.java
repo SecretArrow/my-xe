@@ -49,7 +49,12 @@ public final class AppConfig {
     public int faucetDelayMs() { return sp.getInt("faucet_delay_ms", DEFAULT_FAUCET_DELAY_MS); }
     public boolean faucetLoop() { return sp.getBoolean("faucet_loop", true); }
     public boolean airplaneEnabled() { return sp.getBoolean("airplane_enabled", true); }
-    public AirplaneMethod airplaneMethod() { return AirplaneMethod.fromName(sp.getString("airplane_method", AirplaneMethod.ROOT.name()), AirplaneMethod.ROOT); }
+    public AirplaneMethod airplaneMethod() {
+        AirplaneMethod m = AirplaneMethod.fromName(sp.getString("airplane_method", AirplaneMethod.ROOT.name()), AirplaneMethod.ROOT);
+        // Lite build: root and adb paths are compiled out of the UI; only accessibility remains.
+        if (com.secretarrow.myxe.BuildConfig.LITE && m != AirplaneMethod.ACCESSIBILITY) return AirplaneMethod.ACCESSIBILITY;
+        return m;
+    }
     public int airplaneOnSeconds() { return sp.getInt("airplane_on_seconds", 8); }
     public int networkTimeoutSeconds() { return sp.getInt("network_timeout_seconds", 90); }
     public boolean requireNewIp() { return sp.getBoolean("require_new_ip", true); }

@@ -29,7 +29,10 @@ public class MainNavigationTest extends BaseUiTest {
         onView(allOf(withId(R.id.btn_start), isDisplayed())).check(matches(isDisplayed()));
         onView(allOf(withText(R.string.faucet_state_idle), isDisplayed())).check(matches(isDisplayed()));
         onView(allOf(withId(R.id.et_requests), isDisplayed())).check(matches(isDisplayed()));
-        onView(withId(R.id.rb_root)).perform(scrollTo()).check(matches(isDisplayed()));
+        if (!com.secretarrow.myxe.BuildConfig.LITE) {
+            // root/adb methods only exist in the full flavor
+            onView(withId(R.id.rb_root)).perform(scrollTo()).check(matches(isDisplayed()));
+        }
     }
 
     @Test public void sendScreenRendersConfig() {

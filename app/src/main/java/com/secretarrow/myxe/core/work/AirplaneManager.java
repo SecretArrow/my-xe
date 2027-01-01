@@ -3,6 +3,7 @@ package com.secretarrow.myxe.core.work;
 import android.content.Context;
 
 import com.google.gson.JsonParser;
+import com.secretarrow.myxe.BuildConfig;
 import com.secretarrow.myxe.accessibility.AirplaneAccessibilityService;
 import com.secretarrow.myxe.core.net.Http;
 
@@ -68,9 +69,9 @@ public final class AirplaneManager {
     public boolean isAvailable() {
         switch (method) {
             case ROOT:
-                return Shell.isRootAvailable();
+                return !BuildConfig.LITE && Shell.isRootAvailable();
             case DIRECT:
-                return Shell.canWriteSecureSettings(context);
+                return !BuildConfig.LITE && Shell.canWriteSecureSettings(context);
             case ACCESSIBILITY:
                 return AirplaneAccessibilityService.isRunning();
             default:
@@ -81,9 +82,13 @@ public final class AirplaneManager {
     public String unavailableReason() {
         switch (method) {
             case ROOT:
-                return "root (su) tidak tersedia — izinkan akses root untuk My XE";
+                return BuildConfig.LITE
+                        ? "root tidak tersedia di versi Lite — gunakan metode Accessibility"
+                        : "root (su) tidak tersedia — izinkan akses root untuk My XE";
             case DIRECT:
-                return "izin WRITE_SECURE_SETTINGS belum diberikan — jalankan: adb shell pm grant "
+                return BuildConfig.LITE
+                        ? "adb tidak tersedia di versi Lite — gunakan metode Accessibility"
+                        : "izin WRITE_SECURE_SETTINGS belum diberikan — jalankan: adb shell pm grant "
                         + context.getPackageName() + " android.permission.WRITE_SECURE_SETTINGS";
             case ACCESSIBILITY:
                 return "layanan aksesibilitas My XE belum aktif — aktifkan di Pengaturan → Aksesibilitas";

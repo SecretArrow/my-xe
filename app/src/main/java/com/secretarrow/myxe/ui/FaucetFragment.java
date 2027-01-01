@@ -70,6 +70,12 @@ public final class FaucetFragment extends RunFragment {
         swBalanceTarget = view.findViewById(R.id.sw_balance_target);
         etBalanceTarget = view.findViewById(R.id.et_balance_target);
         rbRoot = view.findViewById(R.id.rb_root);
+        if (com.secretarrow.myxe.BuildConfig.LITE) {
+            // Versi Lite: hanya metode Accessibility — root/adb tidak ditawarkan.
+            view.findViewById(R.id.rb_root).setVisibility(android.view.View.GONE);
+            view.findViewById(R.id.rb_direct).setVisibility(android.view.View.GONE);
+            view.findViewById(R.id.sw_toggle_wifi).setVisibility(android.view.View.GONE);
+        }
         rbDirect = view.findViewById(R.id.rb_direct);
         rbAccessibility = view.findViewById(R.id.rb_accessibility);
         tvMethodHint = view.findViewById(R.id.tv_method_hint);
@@ -124,6 +130,7 @@ public final class FaucetFragment extends RunFragment {
     private void updateMethodHint() {
         if (getView() == null) return;
         AirplaneMethod m = config(requireContext()).airplaneMethod();
+        if (com.secretarrow.myxe.BuildConfig.LITE && m != AirplaneMethod.ACCESSIBILITY) m = AirplaneMethod.ACCESSIBILITY;
         String status;
         switch (m) {
             case ROOT:
@@ -135,7 +142,8 @@ public final class FaucetFragment extends RunFragment {
             default:
                 status = AirplaneAccessibilityService.isRunning() ? getString(R.string.perm_service_running) : "layanan aksesibilitas belum aktif (lihat Setelan → Izin)";
         }
-        tvMethodHint.setText(getString(R.string.airplane_method_unavailable, m.label, status));
+        String hint = getString(R.string.airplane_method_unavailable, m.label, status);
+        tvMethodHint.setText(com.secretarrow.myxe.BuildConfig.LITE ? getString(R.string.airplane_lite_note) + "\n" + hint : hint);
     }
 
     @Override

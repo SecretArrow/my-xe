@@ -31,6 +31,26 @@ android {
         }
     }
 
+    flavorDimensions = ["mode"]
+    productFlavors {
+        full {
+            dimension "mode"
+            manifestPlaceholders = [appName: "My XE"]
+            buildConfigField "boolean", "LITE", "false"
+        }
+        lite {
+            dimension "mode"
+            applicationIdSuffix ".lite"
+            versionNameSuffix "-lite"
+            manifestPlaceholders = [appName: "My XE Lite"]
+            buildConfigField "boolean", "LITE", "true"
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
     buildTypes {
         release {
             minifyEnabled true

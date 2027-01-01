@@ -188,7 +188,7 @@ public final class SettingsFragment extends Fragment {
 
         // Accessibility service
         boolean a11y = AirplaneAccessibilityService.isRunning() && Shell.isAccessibilityServiceEnabled(ctx);
-        boolean canAuto = Shell.isRootAvailable() || Shell.canWriteSecureSettings(ctx);
+        boolean canAuto = !com.secretarrow.myxe.BuildConfig.LITE && (Shell.isRootAvailable() || Shell.canWriteSecureSettings(ctx));
         addRow(parent, R.drawable.ic_accessibility, R.string.perm_accessibility, R.string.perm_accessibility_desc, a11y,
                 getString(R.string.action_open_settings), () -> openAccessibilitySettings());
         if (!a11y && canAuto) {
@@ -196,18 +196,20 @@ public final class SettingsFragment extends Fragment {
                     Shell.isRootAvailable() ? "root" : "adb", () -> autoEnableAccessibility());
         }
 
-        // Root
-        Shell.resetRootCheck();
-        boolean root = Shell.isRootAvailable();
-        addRow(parent, R.drawable.ic_key, R.string.perm_root, R.string.perm_root_desc, root,
-                getString(R.string.action_check), () -> {
-                    Shell.resetRootCheck();
-                    buildPermissionRows(parent);
-                });
+        if (!com.secretarrow.myxe.BuildConfig.LITE) {
+            // Root (tidak ada di versi Lite)
+            Shell.resetRootCheck();
+            boolean root = Shell.isRootAvailable();
+            addRow(parent, R.drawable.ic_key, R.string.perm_root, R.string.perm_root_desc, root,
+                    getString(R.string.action_check), () -> {
+                        Shell.resetRootCheck();
+                        buildPermissionRows(parent);
+                    });
 
-        // ADB / WRITE_SECURE_SETTINGS
-        boolean wss = Shell.canWriteSecureSettings(ctx);
-        addRow(parent, R.drawable.ic_adb, R.string.perm_adb, getString(R.string.perm_adb_desc, ctx.getPackageName()), wss, null, null);
+            // ADB / WRITE_SECURE_SETTINGS (tidak ada di versi Lite)
+            boolean wss = Shell.canWriteSecureSettings(ctx);
+            addRow(parent, R.drawable.ic_adb, R.string.perm_adb, getString(R.string.perm_adb_desc, ctx.getPackageName()), wss, null, null);
+        }
 
         // Battery optimisation
         PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);

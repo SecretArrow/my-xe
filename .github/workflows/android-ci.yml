@@ -102,7 +102,7 @@ jobs:
 
       - name: Unit tests
         run: |
-          ./gradlew :app:testDebugUnitTest \
+          ./gradlew :app:testFullDebugUnitTest :app:testLiteDebugUnitTest \
             -PMYXE_VERSION_NAME="${{ steps.version.outputs.version }}" \
             -PMYXE_VERSION_CODE="${{ steps.version.outputs.version_code }}" \
             --stacktrace --warning-mode summary
@@ -114,7 +114,7 @@ jobs:
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
           total = failed = 0
-          for f in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+          for f in glob.glob('app/build/test-results/test*DebugUnitTest/*.xml'):
               r = ET.parse(f).getroot()
               total += int(r.get('tests', 0)); failed += int(r.get('failures', 0)) + int(r.get('errors', 0))
               for tc in r.findall('testcase'):
@@ -127,7 +127,7 @@ jobs:
       - name: Lint
         if: always()
         run: |
-          ./gradlew :app:lintDebug \
+          ./gradlew :app:lintFullDebug :app:lintLiteDebug \
             -PMYXE_VERSION_NAME="${{ steps.version.outputs.version }}" \
             -PMYXE_VERSION_CODE="${{ steps.version.outputs.version_code }}" \
             --stacktrace --warning-mode summary
@@ -136,10 +136,12 @@ jobs:
         if: always()
         shell: bash
         run: |
-          if [[ -f app/build/reports/lint-results-debug.txt ]]; then
-            grep -E "Error:" app/build/reports/lint-results-debug.txt | head -n 40 || true
-            tail -n 2 app/build/reports/lint-results-debug.txt || true
-          fi
+          for report in app/build/reports/lint-results-*Debug.txt; do
+            [[ -f "$report" ]] || continue
+            echo "=== $report ==="
+            grep -E "Error:" "$report" | head -n 40 || true
+            tail -n 2 "$report" || true
+          done
 
       - name: assembleRelease (R8, APK per ABI)
         run: |
@@ -154,7 +156,8 @@ jobs:
         run: |
           set -euo pipefail
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          for apk in app/build/outputs/apk/release/*.apk; do
+          find app/build/outputs/apk -name '*release*.apk' -print0 | while IFS= read -r -d '' apk; do
+            echo "== $apk"
             "$BUILD_TOOLS/apksigner" verify --print-certs "$apk" | head -n 3
           done
 
@@ -164,17 +167,16 @@ jobs:
         with:
           name: reports
           path: |
-            app/build/reports/tests/
-            app/build/reports/lint-results-debug.*
-            app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+            app/build/reports/
+            app/build/test-results/
           retention-days: 14
           if-no-files-found: ignore
 
-      - name: Unggah APK per ABI
+      - name: Unggah APK per ABI (full & lite)
         uses: actions/upload-artifact@v4
         with:
           name: apk-release
-          path: app/build/outputs/apk/release/*-*.apk
+          path: app/build/outputs/apk/
           retention-days: 30
           if-no-files-found: error
 
@@ -183,7 +185,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-xml
-          path: app/build/test-results/testDebugUnitTest/*.xml
+          path: app/build/test-results/
           retention-days: 7
           if-no-files-found: ignore
 
@@ -231,15 +233,16 @@ jobs:
           script: |
             adb shell pm grant com.secretarrow.myxe.debug android.permission.WRITE_SECURE_SETTINGS || true
             adb shell settings put global window_animation_scale 0
-            ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            ./gradlew :app:connectedFullDebugAndroidTest :app:connectedLiteDebugAndroidTest --stacktrace
 
       - name: Ringkasan E2E
         if: always()
         shell: bash
         run: |
-          if ls app/build/outputs/androidTest-results/connected/debug/*.xml >/dev/null 2>&1; then
-            grep -h -oE 'tests="[0-9]+"|failures="[0-9]+"|errors="[0-9]+"' app/build/outputs/androidTest-results/connected/debug/*.xml | paste -sd' ' || true
-          fi
+          find app/build/outputs/androidTest-results -name "TEST-*.xml" -print0 2>/dev/null | while IFS= read -r -d '' f; do
+            echo "== $f"
+            grep -oE 'tests="[0-9]+"|failures="[0-9]+"|errors="[0-9]+"' "$f" | paste -sd' ' || true
+          done
 
       - name: Unggah hasil E2E
         if: always()
@@ -266,16 +269,18 @@ jobs:
           name: apk-release
           path: apk
 
-      - name: Susun nama my-xe_<version>_<abi>.apk + checksums
+      - name: Susun nama my-xe[_-lite]_<version>_<abi>.apk + checksums
         shell: bash
         run: |
           set -euo pipefail
           VERSION="${{ needs.build.outputs.version }}"
           mkdir -p out
-          for f in apk/*.apk; do
-            base="$(basename "$f")"          # app-<abi>-release.apk
-            abi="${base#app-}"; abi="${abi%-release.apk}"
-            cp "$f" "out/my-xe_${VERSION}_${abi}.apk"
+          shopt -s globstar nullglob
+          for f in apk/**/app-*.apk; do
+            flavor="$(basename "$(dirname "$(dirname "$f")")")"   # apk/<flavor>/<buildType>/app-*.apk
+            abi="$(echo "$f" | grep -oE 'arm64-v8a|armeabi-v7a|x86_64|x86')"
+            if [[ "$flavor" == "lite" ]]; then name="my-xe-lite_${VERSION}_${abi}.apk"; else name="my-xe_${VERSION}_${abi}.apk"; fi
+            cp "$f" "out/$name"
           done
           (cd out && sha256sum *.apk > SHA256SUMS.txt && ls -la && cat SHA256SUMS.txt)
 
@@ -288,4 +293,5 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             out/my-xe_*_*.apk
+            out/my-xe-lite_*_*.apk
             out/SHA256SUMS.txt

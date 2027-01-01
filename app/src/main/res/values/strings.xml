@@ -215,4 +215,5 @@
     <string name="balance_already_met">Saldo sudah ≥ target, lanjut ke wallet berikutnya</string>
     <string name="balance_target_done">Semua wallet sudah mencapai target saldo</string>
     <string name="request_line_balance">Wallet %1$d/%2$d · request %3$d/%4$s · saldo %5$s/%6$s</string>
+    <string name="airplane_lite_note">Versi Lite: airplane mode hanya lewat Accessibility (tanpa root/adb).</string>
 </resources>
