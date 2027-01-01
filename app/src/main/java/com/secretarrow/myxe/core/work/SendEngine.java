@@ -203,7 +203,7 @@ public final class SendEngine extends Engine {
         return randomInt(min, max + 1) * 1000L;
     }
 
-    private WalletResult processWallet(WalletEntry w, List<String> targets, int maxPool) throws IOException {
+    private WalletResult processWallet(WalletEntry w, List<String> targets, int maxPool) throws IOException, ApiException {
         WalletResult state = new WalletResult();
         state.status = "done";
         String name = w.name == null ? "wallet-" + (w.index + 1) : w.name;
