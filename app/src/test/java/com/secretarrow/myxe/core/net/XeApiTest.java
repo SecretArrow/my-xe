@@ -3,6 +3,7 @@ package com.secretarrow.myxe.core.net;
 import static org.junit.Assert.*;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import org.junit.Test;

@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 public class PowTest {
     private static final JsonObject V = Vectors.get();
 
-    @Test public void powHashMatchesReference() {
+    @Test public void powHashMatchesReference() throws Exception {
         JsonObject pow = V.getAsJsonObject("pow");
         assertEquals(pow.get("zeroNonceZeroHash").getAsString(), Pow.powHash(BigInteger.ZERO, new byte[32]).toString(16));
         assertEquals(pow.get("nonce123Hash").getAsString(),

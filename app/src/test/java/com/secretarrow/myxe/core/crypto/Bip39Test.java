@@ -38,7 +38,7 @@ public class Bip39Test {
 
     @Test public void seedMatchesReferenceAndBip39Vectors() {
         assertEquals(V.get("seed2").getAsString(), Hex.encode(Bip39.seed(V.get("phrase2").getAsString(), "")));
-        allAbandon = String.join(" ", java.util.Collections.nCopies(23, "abandon")) + " about";
+        String allAbandon = String.join(" ", java.util.Collections.nCopies(23, "abandon")) + " about";
         assertEquals("c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
                 Hex.encode(Bip39.seed(allAbandon, "")));
         assertEquals(V.get("seedAbandon").getAsString(), Hex.encode(Bip39.seed(allAbandon, "")));
