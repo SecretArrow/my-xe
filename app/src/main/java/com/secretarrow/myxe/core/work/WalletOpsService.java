@@ -187,7 +187,7 @@ public final class WalletOpsService extends Service {
 
     @Override
     public void onDestroy() {
-        releaseResources();
+        releaseResources(true);
         super.onDestroy();
     }
 
@@ -677,8 +677,13 @@ public final class WalletOpsService extends Service {
         }
     }
 
+    /**
+     * Must run for EVERY onStartCommand: each startForegroundService() call obliges the service to
+     * reach the foreground again — even when it already is foreground. Skipping it (old fast path)
+     * leaves the system's FGS timeout armed; if the previous op's cleanup then stops the service,
+     * the app crashes with ForegroundServiceDidNotStartInTimeException.
+     */
     private void ensureForeground() {
-        if (foregroundStarted) return;
         Notification n = buildNotification(WalletOps.get().snapshot());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
@@ -702,12 +707,24 @@ public final class WalletOpsService extends Service {
     }
 
     private void releaseResources() {
+        releaseResources(false);
+    }
+
+    /**
+     * Tears the service down. With {@code force == false} (the normal op-finish path) a follow-up
+     * op may already be starting: the main thread posts {@code onFinished} listeners (which can
+     * start the next op) while this worker thread cleans up — when one is running, keep the
+     * service alive, foregrounded, and leave its refresh pool intact.
+     */
+    private void releaseResources(boolean force) {
+        if (!force && WalletOps.get().isBusy()) return;
         try {
             if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
         } catch (Exception ignored) {
         }
         ExecutorService pool = refreshPool;
         if (pool != null) pool.shutdownNow();
+        refreshPool = null;
         if (foregroundStarted) {
             foregroundStarted = false;
             stopForeground(STOP_FOREGROUND_REMOVE);
