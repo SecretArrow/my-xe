@@ -79,7 +79,6 @@ public final class Pow {
         long hi = (long) (((start[4] & 0xffL)) | ((start[5] & 0xffL) << 8) | ((start[6] & 0xffL) << 16) | ((start[7] & 0xffL) << 24));
 
         long attempts = 0;
-        Blake2bDigest blake = new Blake2bDigest(8);
         while (true) {
             msg[0] = (byte) lo;
             msg[1] = (byte) (lo >>> 8);
@@ -89,7 +88,9 @@ public final class Pow {
             msg[5] = (byte) (hi >>> 8);
             msg[6] = (byte) (hi >>> 16);
             msg[7] = (byte) (hi >>> 24);
-            blake.reset();
+            // A fresh digest per attempt mirrors blake2b(msg, 8) in pow.js and avoids relying on
+            // provider-specific reset semantics; the allocation is negligible next to the compression.
+            Blake2bDigest blake = new Blake2bDigest(8);
             blake.update(msg, 0, msg.length);
             blake.doFinal(digest, 0);
             if (digestAtLeast(digest, diff)) {
