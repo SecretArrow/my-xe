@@ -119,15 +119,15 @@ public final class WalletEntry {
 
     /** Decrypts the stored seed with the entry's password (browser-vault compatible). */
     public byte[] decryptSeed(String passwordOrNull) {
-        byte[] salt = Base64.getDecoder().decode(salt);
-        byte[] key = VaultCrypto.deriveKey(passwordOrNull == null ? this.password : passwordOrNull, salt);
+        byte[] saltBytes = Base64.getDecoder().decode(salt);
+        byte[] key = VaultCrypto.deriveKey(passwordOrNull == null ? this.password : passwordOrNull, saltBytes);
         return VaultCrypto.decrypt(key, Base64.getDecoder().decode(iv), Base64.getDecoder().decode(encryptedSeed));
     }
 
     /** Decrypts the stored recovery phrase with the given password. */
     public String decryptPhrase(String passwordOrNull) {
-        byte[] salt = Base64.getDecoder().decode(salt);
-        byte[] key = VaultCrypto.deriveKey(passwordOrNull == null ? this.password : passwordOrNull, salt);
+        byte[] saltBytes = Base64.getDecoder().decode(salt);
+        byte[] key = VaultCrypto.deriveKey(passwordOrNull == null ? this.password : passwordOrNull, saltBytes);
         byte[] plain = VaultCrypto.decrypt(key, Base64.getDecoder().decode(phraseIv), Base64.getDecoder().decode(encryptedPhrase));
         return new String(plain, StandardCharsets.UTF_8);
     }
