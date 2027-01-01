@@ -33,10 +33,12 @@
     <string name="wallets_count" tools:ignore="PluralsCandidate">%1$d dompet</string>
     <string name="wallets_total">Total saldo: %1$s %2$s</string>
     <string name="wallet_add">Tambah Dompet</string>
-    <string name="wallet_action_create">Buat dompet baru</string>
-    <string name="wallet_action_import_file">Impor dari file JSON</string>
-    <string name="wallet_action_import_phrase">Impor dari recovery phrase</string>
-    <string name="wallet_action_export_all">Ekspor semua dompet ke JSON</string>
+    <string name="wallet_menu_title">Kelola Dompet</string>
+    <string name="wallet_action_create">Tambah Dompet</string>
+    <string name="wallet_action_import">Impor Dompet</string>
+    <string name="wallet_action_export">Ekspor Dompet</string>
+    <string name="wallet_action_import_file">Dari file JSON (semua dompet)</string>
+    <string name="wallet_action_import_phrase">Dari recovery phrase (satu dompet)</string>
     <string name="wallet_index">Index %1$d</string>
     <string name="wallet_no_seed">Tanpa seed (hanya faucet)</string>
     <string name="wallet_with_seed">Siap send</string>

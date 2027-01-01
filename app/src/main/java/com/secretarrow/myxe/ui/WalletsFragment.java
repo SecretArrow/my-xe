@@ -20,6 +20,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
@@ -70,8 +71,6 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
     private final Map<String, WalletAdapter.Balance> balances = new HashMap<>();
     private Uri pendingImportUri;
     private Uri pendingExportUri;
-    private boolean pendingExportAll = true;
-    private List<Integer> pendingExportPositions;
     /** Tags of the option dialogs (they survive recreation; the host re-attaches their listeners). */
     private static final String TAG_IMPORT_OPTIONS = "importOptions";
     private static final String TAG_EXPORT_OPTIONS = "exportOptions";
@@ -264,9 +263,7 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
                     s.success ? s.message : getString(R.string.import_failed, s.error));
         } else if (s.op == WalletOps.Op.EXPORT) {
             if (s.success) {
-                ExtendedFloatingActionButton fab = getView().findViewById(R.id.fab_add);
-                fab.setText(R.string.export_done);
-                fab.postDelayed(() -> fab.setText(R.string.wallet_add), 2000);
+                Ui.info(requireContext(), getString(R.string.export_done), s.message);
             } else {
                 Ui.error(requireContext(), getString(R.string.export_failed, s.error));
             }
@@ -365,25 +362,40 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
 
     // ---- add menu ----
 
+    /** FAB: satu bottom sheet dengan tiga aksi — Tambah Dompet / Impor Dompet / Ekspor Dompet (semua). */
     private void showAddMenu() {
-        String[] items = {
-                getString(R.string.wallet_action_create),
-                getString(R.string.wallet_action_import_file),
-                getString(R.string.wallet_action_import_phrase),
-                getString(R.string.wallet_action_export_all),
-        };
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.wallet_add)
-                .setItems(items, (d, which) -> {
-                    if (which == 0) showCreateDialog();
-                    else if (which == 1) openFile.launch(new String[]{"application/json", "text/plain", "*/*"});
-                    else if (which == 2) showImportPhraseDialog();
-                    else {
-                        pendingExportAll = true;
-                        createFile.launch("wallets.json");
-                    }
-                })
-                .show();
+        View v = LayoutInflater.from(requireContext()).inflate(R.layout.menu_wallet_add, null);
+        BottomSheetDialog sheet = new BottomSheetDialog(requireContext());
+        sheet.setContentView(v);
+        v.findViewById(R.id.menu_create).setOnClickListener(x -> {
+            sheet.dismiss();
+            showCreateDialog();
+        });
+        v.findViewById(R.id.menu_import).setOnClickListener(x -> {
+            sheet.dismiss();
+            showImportMenu();
+        });
+        v.findViewById(R.id.menu_export).setOnClickListener(x -> {
+            sheet.dismiss();
+            createFile.launch("wallets.json");
+        });
+        sheet.show();
+    }
+
+    /** Impor: pilih sumber — file JSON (semua dompet sekaligus) atau recovery phrase (satu dompet). */
+    private void showImportMenu() {
+        View v = LayoutInflater.from(requireContext()).inflate(R.layout.menu_wallet_import, null);
+        BottomSheetDialog sheet = new BottomSheetDialog(requireContext());
+        sheet.setContentView(v);
+        v.findViewById(R.id.menu_import_file).setOnClickListener(x -> {
+            sheet.dismiss();
+            openFile.launch(new String[]{"application/json", "text/plain", "*/*"});
+        });
+        v.findViewById(R.id.menu_import_phrase).setOnClickListener(x -> {
+            sheet.dismiss();
+            showImportPhraseDialog();
+        });
+        sheet.show();
     }
 
     private void showCreateDialog() {
@@ -538,21 +550,13 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
         Uri uri = pendingExportUri;
         if (uri == null) return; // selection lost across recreation: pick the destination again
         pendingExportUri = null;
-        List<Integer> positions = pendingExportPositions;
-        pendingExportPositions = null;
-        int[] pos = null;
-        if (!pendingExportAll && positions != null && !positions.isEmpty()) {
-            pos = new int[positions.size()];
-            for (int i = 0; i < positions.size(); i++) pos[i] = positions.get(i);
-        }
-        pendingExportAll = true;
         android.os.Bundle options = new android.os.Bundle();
         options.putBoolean(WalletOpsService.OPT_ONLY_WITH_BALANCE, opts.onlyWithBalance);
         if (opts.password != null && !opts.password.isEmpty()) {
             options.putString(WalletOpsService.OPT_PASSWORD, opts.password);
         }
         busyHidden = false;
-        if (!WalletOpsService.startExport(requireContext(), uri, pos, options)) {
+        if (!WalletOpsService.startExport(requireContext(), uri, null, options)) {
             Ui.info(requireContext(), getString(R.string.app_name), getString(R.string.walletops_busy_rejected));
             return;
         }
@@ -586,7 +590,7 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
     @Override
     public void onLongClick(WalletEntry w, int position) {
         String[] items = {getString(R.string.wallet_copy_address), getString(R.string.wallet_rename),
-                getString(R.string.wallet_action_export_all).replace("semua dompet", "dompet ini"), getString(R.string.wallet_delete)};
+                getString(R.string.wallet_delete)};
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(w.name)
                 .setItems(items, (d, which) -> {
@@ -595,10 +599,6 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
                         Ui.info(requireContext(), getString(R.string.wallet_copy_address), w.address);
                     } else if (which == 1) {
                         showRename(w, position);
-                    } else if (which == 2) {
-                        pendingExportAll = false;
-                        pendingExportPositions = java.util.Collections.singletonList(position);
-                        createFile.launch(safeName(w.name) + ".json");
                     } else {
                         new MaterialAlertDialogBuilder(requireContext())
                                 .setMessage(getString(R.string.wallet_delete_confirm, w.name))
@@ -622,10 +622,6 @@ public final class WalletsFragment extends Fragment implements WalletStore.Liste
             p = p.getParent();
         }
         throw new IllegalStateException("TextInputLayout not found");
-    }
-
-    private static String safeName(String s) {
-        return s == null ? "wallet" : s.replaceAll("[^A-Za-z0-9._-]", "_");
     }
 
     private void showRename(WalletEntry w, int position) {

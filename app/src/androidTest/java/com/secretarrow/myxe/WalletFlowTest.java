@@ -71,6 +71,7 @@ public class WalletFlowTest extends BaseUiTest {
     @Test public void importFromPhraseCreatesVerifiedWallet() {
         tab(R.id.nav_wallets);
         onView(withId(R.id.fab_add)).perform(click());
+        onView(withText(R.string.wallet_action_import)).perform(click());
         onView(withText(R.string.wallet_action_import_phrase)).perform(click());
         // valid BIP39 vector for 256 bits of zero entropy (checksum word is "art")
         String phrase = String.join(" ", java.util.Collections.nCopies(23, "abandon")) + " art";

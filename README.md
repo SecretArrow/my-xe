@@ -16,6 +16,10 @@ Porting native Android (**Java murni**, tanpa Kotlin/JavaScript) dari tooling No
 - **Dompet**: buat banyak dompet sekaligus, impor dari file `wallets.json` (kompatibel dengan skrip Node & vault browser), impor dari recovery phrase 24 kata, ekspor ke JSON (Storage Access Framework). Format file identik dengan skrip asli (`recovery_phrase`, `seed_hex`, `encrypted_seed`, dst.).
 - **Faucet**: request N kali per wallet dengan jeda, menghormati rate limit (429).
 
+## Apa yang baru di 1.3.1
+
+- **FAB Dompet satu tombol**: klik tombol mengapung di tab Dompet → bottom sheet **Tambah Dompet / Impor Dompet / Ekspor Dompet**. Impor memilih sumber (file JSON semua dompet, atau recovery phrase satu dompet); ekspor selalu **semua dompet sekaligus** (ekspor per-dompet pada tekan-lama dihapus).
+
 ## Apa yang baru di 1.3.0
 
 - **Kontrol proses jeda/lanjut**: tombol Mulai | Jeda / Lanjutkan | Berhenti (grid 2×2) di layar Faucet & Send; proses bisa dijeda dan dilanjutkan tanpa kehilangan posisi, juga dari notifikasi.
