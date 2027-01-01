@@ -71,6 +71,9 @@ android {
     testOptions {
         unitTests.all {
             it.maxHeapSize = "1g"
+            // Hard stop for a hung test worker (a single test must never wedge the build).
+            it.timeout = java.time.Duration.ofMinutes(10)
+            it.forkEvery = 0
             it.testLogging {
                 events "passed", "skipped", "failed"
                 exceptionFormat "full"
