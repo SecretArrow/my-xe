@@ -11,7 +11,9 @@ import android.content.pm.ServiceInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 
@@ -107,6 +109,10 @@ public final class WalletOpsService extends Service {
     private boolean foregroundStarted;
     private long lastNotify;
     private ExecutorService refreshPool;
+    /** Teardown runs delayed on the main thread so a just-started op is delivered (and foregrounded) first. */
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable releaseTask = () -> releaseResources(false);
+    private static final long TEARDOWN_DELAY_MS = 1500;
 
     @Nullable
     @Override
@@ -120,13 +126,13 @@ public final class WalletOpsService extends Service {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_CANCEL.equals(action)) {
             WalletOps.get().cancel();
-            if (!WalletOps.get().isBusy()) releaseResources(); // stray cancel with no op running
+            if (!WalletOps.get().isBusy()) scheduleRelease(); // stray cancel with no op running
             return START_NOT_STICKY;
         }
         WalletOps ops = WalletOps.get();
         if (intent == null) {
             // Restart after a process death: ops hold no resumable state — stop unless one is somehow running.
-            if (!ops.isBusy()) releaseResources();
+            if (!ops.isBusy()) scheduleRelease();
             return START_NOT_STICKY;
         }
         if (ops.isBusy()) {
@@ -135,7 +141,7 @@ public final class WalletOpsService extends Service {
         }
         WalletOps.Op op = parseOp(intent.getStringExtra(EXTRA_OP));
         if (op == null) {
-            releaseResources();
+            scheduleRelease();
             return START_NOT_STICKY;
         }
         startOp(intent, op);
@@ -187,6 +193,7 @@ public final class WalletOpsService extends Service {
 
     @Override
     public void onDestroy() {
+        mainHandler.removeCallbacks(releaseTask);
         releaseResources(true);
         super.onDestroy();
     }
@@ -244,7 +251,7 @@ public final class WalletOpsService extends Service {
             } finally {
                 ops.finish(s);
                 postFinishedNotification(s, false);
-                releaseResources();
+                scheduleRelease();
             }
         }, "myxe-walletops-create");
         worker.setPriority(Thread.NORM_PRIORITY - 1);
@@ -301,7 +308,7 @@ public final class WalletOpsService extends Service {
             } finally {
                 ops.finish(s);
                 postFinishedNotification(s, false);
-                releaseResources();
+                scheduleRelease();
             }
         }, "myxe-walletops-import");
         worker.setPriority(Thread.NORM_PRIORITY - 1);
@@ -389,7 +396,7 @@ public final class WalletOpsService extends Service {
             } finally {
                 ops.finish(s);
                 postFinishedNotification(s, false);
-                releaseResources();
+                scheduleRelease();
             }
         }, "myxe-walletops-import");
         worker.setPriority(Thread.NORM_PRIORITY - 1);
@@ -490,7 +497,7 @@ public final class WalletOpsService extends Service {
             } finally {
                 ops.finish(s);
                 postFinishedNotification(s, false);
-                releaseResources();
+                scheduleRelease();
             }
         }, "myxe-walletops-export");
         worker.setPriority(Thread.NORM_PRIORITY - 1);
@@ -523,7 +530,7 @@ public final class WalletOpsService extends Service {
                 s.success = true;
                 s.message = getString(R.string.walletops_finished_refresh);
                 ops.finish(s);
-                releaseResources();
+                scheduleRelease();
                 return;
             }
             final AppConfig cfg = AppConfig.get(WalletOpsService.this);
@@ -571,7 +578,7 @@ public final class WalletOpsService extends Service {
                         : getString(R.string.walletops_finished_refresh);
                 ops.finish(s);
                 postFinishedNotification(s, auto);
-                releaseResources();
+                scheduleRelease();
             }
         }, "myxe-walletops-refresh");
         worker.setPriority(Thread.NORM_PRIORITY - 1);
@@ -706,8 +713,15 @@ public final class WalletOpsService extends Service {
         }
     }
 
-    private void releaseResources() {
-        releaseResources(false);
+    /**
+     * Deferred, main-thread teardown. Stopping the service from the worker thread at the exact
+     * moment a follow-up {@code startForegroundService()} lands is the classic
+     * ForegroundServiceDidNotStartInTimeException race; the delay keeps the service alive long
+     * enough for the pending start to be delivered (and foregrounded) first.
+     */
+    private void scheduleRelease() {
+        mainHandler.removeCallbacks(releaseTask);
+        mainHandler.postDelayed(releaseTask, TEARDOWN_DELAY_MS);
     }
 
     /**
