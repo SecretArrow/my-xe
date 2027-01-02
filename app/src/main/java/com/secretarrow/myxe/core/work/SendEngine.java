@@ -27,6 +27,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -37,12 +38,18 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * (faucet grants), waits for spendable balance, then sends a random 5-11% of its balance per tx to
  * a random subset of the other wallets. Each wallet's chain is strictly sequential; parallelism is
  * across wallets. A 429 stops every wallet.
+ *
+ * <p>With "tujuan hanya wallet bersaldo" ({@code send_funded_destinations}, default on) the random
+ * recipient pool is restricted to own wallets that held a positive on-chain balance when the run
+ * started (one balance check at start, never per tx); zero-balance destinations are never used.</p>
  */
 public final class SendEngine extends Engine {
     private static final int MIN_SEND_PCT_BPS = 500;   // 5.00%
     private static final int MAX_SEND_PCT_BPS = 1100;  // 11.00%
     private static final long RECEIVE_WAIT_MS = 60000;
     private static final long REQUEST_TIMEOUT_MS = 60000;
+    /** Parallel on-chain balance lookups for the destination check at run start. */
+    private static final int BALANCE_POOL_SIZE = 4;
 
     private final WalletStore store;
     private final int count;
@@ -50,6 +57,10 @@ public final class SendEngine extends Engine {
     private final int concurrency;
     private final int delaySeconds;
     private final int maxRecipients;
+    /** "Tujuan hanya wallet bersaldo" option; the funded pool is built once at run start. */
+    private final boolean fundedOnly;
+    /** Funded destination addresses (wallet list order); null when the option is off (classic random). */
+    private volatile List<String> fundedTargets;
     private final String asset;
     private final Http http;
     private final XeApi api;
@@ -80,6 +91,7 @@ public final class SendEngine extends Engine {
         this.concurrency = Math.max(1, config.sendConcurrency());
         this.delaySeconds = Math.max(0, config.sendDelaySeconds());
         this.maxRecipients = Math.max(1, config.sendMaxRecipients());
+        this.fundedOnly = config.sendFundedDestinationsOnly();
         this.asset = config.asset();
         List<String> proxies = config.proxyEnabled() ? config.proxyLines() : new ArrayList<>();
         this.http = Http.create(config.userAgent(), REQUEST_TIMEOUT_MS, proxies);
@@ -162,11 +174,36 @@ public final class SendEngine extends Engine {
             return;
         }
         progress.walletCount = wallets.size();
+
+        // "Tujuan hanya wallet bersaldo": one on-chain balance check at run start — the random
+        // recipient pool is then restricted to own wallets that hold a balance (never per tx).
+        if (fundedOnly) {
+            if (!pausePoint()) {
+                finished(RunProgress.Phase.FINISHED, "Dihentikan pengguna");
+                return;
+            }
+            update(RunProgress.Phase.PREPARING, "Memeriksa saldo tujuan…");
+            fundedTargets = fetchFundedTargets(wallets);
+            if (cancelled || stop.get()) {
+                finished(RunProgress.Phase.FINISHED, "Dihentikan pengguna");
+                return;
+            }
+            if (fundedTargets.isEmpty()) {
+                log(LogLevel.ERROR, LogCategory.SEND, "Tidak ada tujuan bersaldo",
+                        "tidak ada wallet tujuan bersaldo — tidak ada transaksi terkirim");
+                finished(RunProgress.Phase.FINISHED, "tidak ada wallet tujuan bersaldo — tidak ada transaksi terkirim");
+                return;
+            }
+        }
+
         int maxPool = Math.min(maxRecipients, wallets.size() - 1);
         String range = randomRange ? Math.max(1, count - 5) + "-" + (count + 5) + " (acak)" : String.valueOf(count);
+        String recipientsNote = fundedOnly
+                ? "penerima: acak dari " + fundedTargets.size() + " wallet bersaldo"
+                : "penerima 1-" + maxPool + " wallet acak";
         log(LogLevel.INFO, LogCategory.SEND, "Send dimulai", "Base URL " + config.baseUrl() + " | asset " + asset
                 + " | jumlah per tx " + formatPct(MIN_SEND_PCT_BPS) + "-" + formatPct(MAX_SEND_PCT_BPS) + " dari saldo (acak)"
-                + " | tx per wallet " + range + " | penerima 1-" + maxPool + " wallet acak | concurrency " + concurrency
+                + " | tx per wallet " + range + " | " + recipientsNote + " | concurrency " + concurrency
                 + " | delay " + (delaySeconds > 0 ? (delaySeconds - 5) + "-" + (delaySeconds + 5) + " detik" : "0")
                 + " | aksi maks " + (actionDeadlineMs / 1000) + "s | auto-next " + (autoNext ? "ya" : "tidak"));
         update(RunProgress.Phase.PREPARING, "Menyiapkan…");
@@ -258,6 +295,48 @@ public final class SendEngine extends Engine {
         int min = Math.max(0, delaySeconds - 5);
         int max = delaySeconds + 5;
         return randomInt(min, max + 1) * 1000L;
+    }
+
+    /**
+     * One balance check at run start: fetches the on-chain balance of every own wallet (4 parallel
+     * lookups, per-wallet UA, cancellable between lookups) and returns the addresses that hold a
+     * balance ({@link SendPolicy#hasPositiveBalance}). A failing lookup is treated as "tanpa
+     * saldo" with a WARN per wallet; zero balances are counted in the summary line only.
+     */
+    private List<String> fetchFundedTargets(List<WalletEntry> wallets) {
+        Map<String, BigInteger> funded = new ConcurrentHashMap<>();
+        ExecutorService checker = Executors.newFixedThreadPool(Math.min(BALANCE_POOL_SIZE, wallets.size()));
+        for (WalletEntry w : wallets) {
+            checker.execute(() -> {
+                if (stop.get() || cancelled) return;
+                String name = w.name == null ? "wallet-" + (w.index + 1) : w.name;
+                try {
+                    // Per-wallet UA, same client as the send loop (429 arrives as a generic error here).
+                    BigInteger bal = api.getBalance(w.address, Ua.forWallet(w.address)).balance;
+                    if (SendPolicy.hasPositiveBalance(bal)) funded.put(w.address, bal);
+                } catch (Exception e) {
+                    log(LogLevel.WARN, LogCategory.SEND, "Tujuan tidak terverifikasi",
+                            "tujuan " + name + " tidak terverifikasi — dilewati").wallet(w.index, name, w.address);
+                }
+            });
+        }
+        checker.shutdown();
+        try {
+            while (!checker.awaitTermination(1, TimeUnit.SECONDS)) {
+                if (cancelled || stop.get()) {
+                    checker.shutdownNow();
+                    break;
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            checker.shutdownNow();
+        }
+        List<String> out = new ArrayList<>();
+        for (WalletEntry w : wallets) if (funded.containsKey(w.address)) out.add(w.address);
+        log(LogLevel.INFO, LogCategory.SEND, "Saldo tujuan",
+                "tujuan: " + out.size() + " wallet bersaldo (" + (wallets.size() - out.size()) + " dilewati tanpa saldo)");
+        return out;
     }
 
     private WalletResult processWallet(WalletEntry w, List<String> targets, int maxPool) throws IOException, ApiException {
@@ -366,18 +445,27 @@ public final class SendEngine extends Engine {
             return state;
         }
 
-        // 2) random recipients
-        List<String> allRecipients = new ArrayList<>();
-        for (String a : targets) if (!a.equals(w.address)) allRecipients.add(a);
-        if (allRecipients.isEmpty()) throw new IllegalStateException("no recipient wallets available");
+        // 2) random recipients (with "hanya bersaldo" the candidates are the funded own wallets)
+        List<String> candidates = fundedTargets != null ? fundedTargets : targets;
+        List<String> allRecipients = SendPolicy.recipientPool(candidates, w.address);
+        if (allRecipients.isEmpty()) {
+            state.status = "skipped";
+            state.remaining = rawBalance;
+            state.reason = fundedTargets != null ? "tidak ada tujuan bersaldo" : "tidak ada tujuan tersisa";
+            log(LogLevel.WARN, LogCategory.SEND, "[" + name + "] dilewati",
+                    (fundedTargets != null ? "tidak ada tujuan bersaldo untuk " : "tidak ada tujuan tersisa untuk ") + name).wallet(w.index, name, w.address);
+            return state;
+        }
         int poolSize = randomInt(1, Math.min(Math.max(1, maxPool), allRecipients.size()) + 1);
         List<String> shuffled = new ArrayList<>(allRecipients);
         for (int i = 0; i < poolSize; i++) {
             int j = i + RANDOM.nextInt(shuffled.size() - i);
             Collections.swap(shuffled, i, j);
         }
-        List<String> recipients = shuffled.subList(0, poolSize);
-        log(LogLevel.INFO, LogCategory.SEND, "[" + name + "] penerima", "penerima acak (" + poolSize + "/" + allRecipients.size() + "): " + joinShort(recipients)).wallet(w.index, name, w.address);
+        List<String> recipients = new ArrayList<>(shuffled.subList(0, poolSize));
+        log(LogLevel.INFO, LogCategory.SEND, "[" + name + "] penerima",
+                (fundedTargets != null ? "penerima acak dari wallet bersaldo (" : "penerima acak (")
+                        + poolSize + "/" + allRecipients.size() + "): " + joinShort(recipients)).wallet(w.index, name, w.address);
 
         int consecutiveFailures = 0;
         while (state.sent < target) {

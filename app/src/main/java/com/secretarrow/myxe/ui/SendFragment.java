@@ -16,13 +16,14 @@ import com.secretarrow.myxe.core.work.RunManager;
 import com.secretarrow.myxe.core.work.RunProgress;
 import com.secretarrow.myxe.core.work.RunType;
 
-/** Send screen: status card, configuration (tx count, concurrency, delay, recipients), start/pause/stop. */
+/** Send screen: status card, configuration (tx count, concurrency, delay, recipients, funded destinations), start/pause/stop. */
 public final class SendFragment extends RunFragment {
     private EditText etCount;
     private EditText etConcurrency;
     private EditText etDelay;
     private EditText etRecipients;
     private MaterialSwitch swRandom;
+    private MaterialSwitch swFundedDest;
 
     @Override
     protected RunType type() {
@@ -43,6 +44,7 @@ public final class SendFragment extends RunFragment {
         etDelay = view.findViewById(R.id.et_delay);
         etRecipients = view.findViewById(R.id.et_recipients);
         swRandom = view.findViewById(R.id.sw_random);
+        swFundedDest = view.findViewById(R.id.sw_send_funded_dest);
         AppConfig c = AppConfig.get(requireContext());
         etCount.setText(String.valueOf(c.sendCount()));
         etConcurrency.setText(String.valueOf(c.sendConcurrency()));
@@ -50,6 +52,8 @@ public final class SendFragment extends RunFragment {
         etRecipients.setText(String.valueOf(c.sendMaxRecipients()));
         swRandom.setChecked(c.sendRandomRange());
         swRandom.setOnCheckedChangeListener((b, checked) -> AppConfig.get(requireContext()).put("send_random_range", checked));
+        swFundedDest.setChecked(c.sendFundedDestinationsOnly());
+        swFundedDest.setOnCheckedChangeListener((b, checked) -> AppConfig.get(requireContext()).put("send_funded_destinations", checked));
     }
 
     @Override

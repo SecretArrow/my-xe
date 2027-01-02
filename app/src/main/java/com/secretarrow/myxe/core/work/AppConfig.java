@@ -80,6 +80,12 @@ public final class AppConfig {
     public int sendConcurrency() { return sp.getInt("send_concurrency", 4); }
     public int sendDelaySeconds() { return sp.getInt("send_delay_seconds", 25); }
     public int sendMaxRecipients() { return sp.getInt("send_max_recipients", 5); }
+    /**
+     * Send destinations must have a balance (default ON): the random recipient pool is picked only
+     * from own wallets that held a positive on-chain balance when the run started. Zero-balance
+     * destinations are never used. OFF = classic random behaviour (any other own wallet).
+     */
+    public boolean sendFundedDestinationsOnly() { return sp.getBoolean("send_funded_destinations", true); }
 
     // ---- ui ----
     public String theme() { return str("theme", "system"); }

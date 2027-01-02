@@ -16,6 +16,10 @@ Porting native Android (**Java murni**, tanpa Kotlin/JavaScript) dari tooling No
 - **Dompet**: buat banyak dompet sekaligus, impor dari file `wallets.json` (kompatibel dengan skrip Node & vault browser), impor dari recovery phrase 24 kata, ekspor ke JSON (Storage Access Framework). Format file identik dengan skrip asli (`recovery_phrase`, `seed_hex`, `encrypted_seed`, dst.).
 - **Faucet**: request N kali per wallet dengan jeda, menghormati rate limit (429).
 
+## Apa yang baru di 1.4.0
+
+- **Tujuan hanya wallet bersaldo**: opsi baru di Konfigurasi Send — "Tujuan hanya wallet bersaldo" (default **aktif**). Saat proses dimulai, aplikasi memeriksa saldo on-chain seluruh wallet sekali di awal (4 pengecekan paralel, bisa dibatalkan), lalu penerima acak diambil **hanya dari wallet yang bersaldo (saldo > 0)** — transaksi tidak pernah dikirim ke wallet kosong. Wallet tanpa saldo, dan wallet yang saldonya gagal diverifikasi, dilewati sebagai tujuan (peringatan di log); ringkasan cek muncul di log ("tujuan: N wallet bersaldo (M dilewati tanpa saldo)"). Jika tidak ada satu pun wallet bersaldo, proses langsung berakhir dengan pesan "tidak ada wallet tujuan bersaldo — tidak ada transaksi terkirim". Matikan opsinya untuk perilaku lama (penerima acak dari semua wallet lain, tanpa cek saldo tujuan). Jumlah tx per wallet, paralel, jeda, dan penanganan 429 tidak berubah.
+
 ## Apa yang baru di 1.3.2
 
 - **Auto next wallet setelah gagal berulang**: opsi baru di Konfigurasi Faucet — "Auto next wallet setelah gagal (kali)". Jika wallet yang sama gagal berturut-turut mencapai batas (mis. "request timed out" berkali-kali), proses otomatis lanjut ke wallet berikutnya dan menandai wallet itu dilewati (muncul di ringkasan & notifikasi selesai). Isi 0 untuk menonaktifkan (default — wallet yang sama diulang terus). Kegagalan 429 (rate limit) tidak dihitung karena punya penanganan sendiri (probe wallet berikutnya / siklus airplane mode).

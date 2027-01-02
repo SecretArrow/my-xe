@@ -115,6 +115,8 @@
     <string name="send_concurrency">Wallet diproses bersamaan</string>
     <string name="send_delay">Jeda antar tx (detik, acak ±5; 0 = tanpa jeda)</string>
     <string name="send_recipients">Maks penerima acak per wallet</string>
+    <string name="send_funded_dest">Tujuan hanya wallet bersaldo</string>
+    <string name="send_funded_dest_hint">Penerima acak diambil hanya dari wallet dengan saldo &gt; 0</string>
     <string name="send_amount_info">Jumlah per tx: 5%%–11%% dari saldo (acak)</string>
     <string name="send_hint_stop">HTTP 429 akan menghentikan semua wallet.</string>
 
