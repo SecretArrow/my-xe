@@ -43,13 +43,13 @@ public class SendPolicyTest {
 
     @Test public void selfExclusionIsCaseInsensitive() {
         // the stored address is lowercase hex; the comparison must not depend on case
-        assertTrue(SendPolicy.recipientPool(Arrays.asList("AA", "bb"), "aa").isEmpty());
+        // sender "aa": candidate "AA" (same wallet, different case) is excluded, "bb" stays
+        assertEquals(Arrays.asList("bb"), SendPolicy.recipientPool(Arrays.asList("AA", "bb"), "aa"));
         assertEquals(Arrays.asList("bb"), SendPolicy.recipientPool(Arrays.asList("AA", "bb"), "aa".toUpperCase(java.util.Locale.ROOT)));
     }
 
     @Test public void poolIsNeverNullAndToleratesNullInputs() {
         assertEquals(new ArrayList<>(), SendPolicy.recipientPool(null, "aa"));
-        assertEquals(new ArrayList<>(), SendPolicy.recipientPool(Arrays.asList("aa"), null));
         // null sender keeps every candidate (nothing to exclude)
         assertEquals(Arrays.asList("aa"), SendPolicy.recipientPool(Arrays.asList("aa"), null));
     }
