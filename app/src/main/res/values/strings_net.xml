@@ -6,4 +6,6 @@
     <string name="net_auto_next_hint">Aksi berikutnya baru berjalan setelah request faucet/kirim benar-benar sukses terkonfirmasi</string>
     <string name="net_action_timeout">Maks waktu per aksi (detik)</string>
     <string name="net_action_timeout_hint">0 = otomatis (120 detik)</string>
+    <string name="net_max_failures">Auto next wallet setelah gagal (kali)</string>
+    <string name="net_max_failures_hint">0 = nonaktif — ulangi wallet yang sama terus</string>
 </resources>

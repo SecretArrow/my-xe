@@ -23,6 +23,7 @@ import com.secretarrow.myxe.core.work.RunManager;
 import com.secretarrow.myxe.core.work.RunProgress;
 import com.secretarrow.myxe.core.work.RunType;
 import com.secretarrow.myxe.core.work.Shell;
+import com.secretarrow.myxe.core.wallet.WalletStore;
 
 /** Faucet screen: status card, configuration (requests, delay, loop, airplane mode), start/pause/stop. */
 public final class FaucetFragment extends RunFragment {
@@ -40,6 +41,7 @@ public final class FaucetFragment extends RunFragment {
     private com.google.android.material.textfield.TextInputEditText etBalanceTarget;
     private MaterialSwitch swAutoNext;
     private com.google.android.material.textfield.TextInputEditText etActionTimeout;
+    private com.google.android.material.textfield.TextInputEditText etMaxFailures;
     private MaterialRadioButton rbRoot;
     private MaterialRadioButton rbDirect;
     private MaterialRadioButton rbAccessibility;
@@ -73,6 +75,7 @@ public final class FaucetFragment extends RunFragment {
         etBalanceTarget = view.findViewById(R.id.et_balance_target);
         swAutoNext = view.findViewById(R.id.sw_auto_next);
         etActionTimeout = view.findViewById(R.id.et_action_timeout);
+        etMaxFailures = view.findViewById(R.id.et_max_failures);
         rbRoot = view.findViewById(R.id.rb_root);
         if (com.secretarrow.myxe.BuildConfig.LITE) {
             // Versi Lite: hanya metode Accessibility — root/adb tidak ditawarkan.
@@ -122,6 +125,7 @@ public final class FaucetFragment extends RunFragment {
         etBalanceTarget.setText(String.valueOf(c.balanceTargetAmount()));
         swAutoNext.setChecked(c.autoNextOnSuccess());
         etActionTimeout.setText(String.valueOf(c.actionMaxSeconds()));
+        etMaxFailures.setText(String.valueOf(c.maxConsecutiveFailures()));
         switch (c.airplaneMethod()) {
             case DIRECT:
                 rbDirect.setChecked(true);
@@ -161,17 +165,25 @@ public final class FaucetFragment extends RunFragment {
 
     @Override
     protected void startRun() {
+        // Konfigurasi divalidasi & disimpan dulu (error inline di layar), baru dialog "mulai dari index".
+        if (!saveConfig()) return;
+        showStartIndexDialog();
+    }
+
+    /** Validates the faucet config fields and persists them; false when a field is invalid (inline error shown). */
+    private boolean saveConfig() {
         int requests = readInt(etRequests, 0, 1000000);
         int delay = readInt(etDelay, 0, 3600000);
         int on = readInt(etAirplaneOn, 1, 600);
         int timeout = readInt(etNetTimeout, 5, 1800);
         int retries = readInt(etIpRetries, 0, 50);
         int actionTimeout = readInt(etActionTimeout, 0, 3600);
-        if (requests < 0 || delay < 0 || on < 0 || timeout < 0 || retries < 0 || actionTimeout < 0) return;
+        int maxFailures = readInt(etMaxFailures, 0, 1000000);
+        if (requests < 0 || delay < 0 || on < 0 || timeout < 0 || retries < 0 || actionTimeout < 0 || maxFailures < 0) return false;
         int target;
         if (swBalanceTarget.isChecked()) {
             target = readInt(etBalanceTarget, 1, 1000000000);
-            if (target < 0) return;
+            if (target < 0) return false;
         } else {
             try {
                 target = Math.max(1, Integer.parseInt(etBalanceTarget.getText().toString().trim()));
@@ -179,27 +191,69 @@ public final class FaucetFragment extends RunFragment {
                 target = 1000;
             }
         }
-        AppConfig c = config(requireContext());
-        c.put("faucet_count", requests).put("faucet_delay_ms", delay).put("airplane_on_seconds", on)
+        config(requireContext()).put("faucet_count", requests).put("faucet_delay_ms", delay).put("airplane_on_seconds", on)
                 .put("network_timeout_seconds", timeout).put("max_ip_retries", retries)
                 .put("balance_target_enabled", swBalanceTarget.isChecked()).put("balance_target_amount", target)
-                .put("auto_next_on_success", swAutoNext.isChecked()).put("action_max_seconds", actionTimeout);
+                .put("auto_next_on_success", swAutoNext.isChecked()).put("action_max_seconds", actionTimeout)
+                .put("max_consecutive_failures", maxFailures);
+        return true;
+    }
+
+    /**
+     * Dialog "Mulai Faucet" (hanya layar Faucet): tanya mulai dari index wallet keberapa.
+     * Kosong = mulai dari awal; input tidak valid → error inline dan dialog tetap terbuka.
+     */
+    private void showStartIndexDialog() {
+        View content = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_start_faucet, null);
+        final EditText etStartIndex = content.findViewById(R.id.et_start_index);
+        androidx.appcompat.app.AlertDialog dialog = new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.faucet_start_title)
+                .setView(content)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_start, null) // di-override di bawah agar dialog bisa tetap terbuka
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(-1).setOnClickListener(x -> {
+            Integer startIndex = readStartIndex(etStartIndex);
+            if (startIndex == null) return; // error inline ditampilkan, dialog tetap terbuka
+            dialog.dismiss();
+            beginFaucetRun(startIndex);
+        }));
+        dialog.show();
+    }
+
+    /** Parses the start-index input: 0 when empty, null (inline error) when outside 0..walletCount-1. */
+    private Integer readStartIndex(EditText et) {
+        String s = et.getText() == null ? "" : et.getText().toString().trim();
+        if (s.isEmpty()) return 0;
+        int max = Math.max(0, WalletStore.get(requireContext()).count() - 1);
+        try {
+            int idx = Integer.parseInt(s);
+            if (idx >= 0 && idx <= max) return idx;
+        } catch (NumberFormatException ignored) {
+        }
+        error(et, getString(R.string.faucet_start_index_error, max));
+        return null;
+    }
+
+    private void beginFaucetRun(int startIndex) {
         RunManager rm = RunManager.get(requireContext());
+        AppConfig c = config(requireContext());
         if (c.airplaneEnabled()) {
             AirplaneManager am = new AirplaneManager(requireContext(), c.airplaneMethod(), null, new NetworkMonitor(requireContext()),
-                    c.baseUrl() + "/api/node", c.ipCheckUrl(), on, timeout, c.requireNewIp(), retries, c.toggleWifi());
+                    c.baseUrl() + "/api/node", c.ipCheckUrl(), c.airplaneOnSeconds(), c.networkTimeoutSeconds(),
+                    c.requireNewIp(), c.maxIpRetries(), c.toggleWifi());
             if (!am.isAvailable()) {
                 new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                         .setTitle(R.string.airplane_title)
                         .setMessage(getString(R.string.airplane_method_unavailable, am.getMethod().label, am.unavailableReason())
                                 + "\n\nLanjutkan tanpa airplane mode? Proses akan berhenti saat rate limit.")
                         .setNegativeButton(R.string.action_cancel, null)
-                        .setPositiveButton(R.string.action_start, (d, w) -> rm.startFaucet())
+                        .setPositiveButton(R.string.action_start, (d, w) -> rm.startFaucet(startIndex))
                         .show();
                 return;
             }
         }
-        rm.startFaucet();
+        rm.startFaucet(startIndex);
     }
 
     @Override

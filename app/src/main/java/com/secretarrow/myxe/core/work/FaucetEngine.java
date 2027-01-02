@@ -58,6 +58,8 @@ public final class FaucetEngine extends Engine {
     private final long requestTimeoutMs;
     /** Lanjut hanya setelah sukses (auto_next_on_success): verify every grant on-chain before moving on. */
     private final boolean autoNext;
+    /** Auto-next wallet setelah gagal berulang: skip ke wallet berikutnya setelah N gagal berturut-turut; 0 = nonaktif. */
+    private final int maxConsecutiveFailures;
     /** Per-action wall-clock deadline in ms (action_max_seconds or the 120 s automatic value). */
     private final long actionDeadlineMs;
     private final PauseGate gate = new PauseGate();
@@ -79,6 +81,7 @@ public final class FaucetEngine extends Engine {
         this.parallel = config.parallelBatches() && !airplaneEnabled;
         this.requestTimeoutMs = config.requestTimeoutSeconds() * 1000L;
         this.autoNext = config.autoNextOnSuccess();
+        this.maxConsecutiveFailures = Math.max(0, config.maxConsecutiveFailures());
         long actionSeconds = config.actionMaxSeconds() > 0 ? config.actionMaxSeconds() : AppConfig.ACTION_TIMEOUT_AUTO_SECONDS;
         this.actionDeadlineMs = actionSeconds * 1000L;
         List<String> proxies = config.proxyEnabled() ? config.proxyLines() : new ArrayList<>();
@@ -169,6 +172,7 @@ public final class FaucetEngine extends Engine {
                 + (requestsPerWallet == 0 ? "sampai rate limit" : requestsPerWallet) + " | delay " + delayMs + " ms"
                 + " | loop " + (loop ? "ya" : "tidak") + " | proxy " + (http.hasProxies() ? http.proxyCount() + " (round-robin)" : "off")
                 + " | aksi maks " + (actionDeadlineMs / 1000) + "s | auto-next " + (autoNext ? "ya" : "tidak")
+                + " | auto-next gagal " + (maxConsecutiveFailures > 0 ? maxConsecutiveFailures + " kali" : "off")
                 + (balanceTargetEnabled ? " | target saldo " + formatMicro(balanceTarget) + " per wallet (lanjut wallet yang sama)" : " | per IP per wallet"));
 
         update(RunProgress.Phase.PREPARING, "Menyiapkan…");
@@ -177,7 +181,7 @@ public final class FaucetEngine extends Engine {
         long requestsThisRound = 0;
         // Requests already made for the upcoming wallet (a 429 probe credit); consumed once.
         int alreadyMade = 0;
-        if (resumeIndex > 0) log(LogLevel.INFO, LogCategory.FAUCET, "Melanjutkan", "Mulai dari wallet index " + resumeIndex);
+        if (resumeIndex > 0) log(LogLevel.INFO, LogCategory.FAUCET, "Mulai dari index", "Proses dimulai dari wallet index " + resumeIndex);
         while (!cancelled) {
             if (!pausePoint()) break; // pause before each wallet iteration
             if (index >= wallets.size()) {
@@ -252,7 +256,8 @@ public final class FaucetEngine extends Engine {
             }
         }
         String summary = "Sukses " + progress.success + " | gagal " + progress.failed + " | rate limit " + progress.rateLimited
-                + " | siklus IP " + progress.cycles + " | durasi " + formatDuration(progress.elapsedMs());
+                + " | siklus IP " + progress.cycles + (progress.skipped > 0 ? " | dilewati " + progress.skipped : "")
+                + " | durasi " + formatDuration(progress.elapsedMs());
         log(cancelled ? LogLevel.WARN : LogLevel.INFO, LogCategory.FAUCET, cancelled ? "Faucet dihentikan" : "Faucet selesai", summary);
         finished(RunProgress.Phase.FINISHED, cancelled ? "Dihentikan pengguna" : "Selesai");
     }
@@ -320,6 +325,9 @@ public final class FaucetEngine extends Engine {
         progress.requestIndex = requestsAlreadyMade;
         String name = progress.currentWallet;
         String capText = requestsPerWallet == 0 ? "∞" : String.valueOf(requestsPerWallet);
+        // Consecutive (non-429) failures of THIS wallet; reset on any success and when the engine
+        // moves to another wallet (processWallet is entered fresh per wallet — see auto-next below).
+        int consecutiveFailures = 0;
 
         BigInteger current = BigInteger.ZERO;
         if (balanceTarget != null) {
@@ -416,7 +424,9 @@ public final class FaucetEngine extends Engine {
                         .http(ex.status, System.currentTimeMillis() - start));
             } catch (IOException ex) {
                 progress.failed++;
-                String msg = ex instanceof java.net.SocketTimeoutException ? "request timed out after " + requestTimeoutMs + "ms" : String.valueOf(ex.getMessage());
+                String msg = ex instanceof java.net.SocketTimeoutException
+                        ? "request timed out after " + requestTimeoutMs + "ms — jika sering terjadi, naikkan 'Request timeout' di Setelan"
+                        : String.valueOf(ex.getMessage());
                 emit(LogEntry.of(LogLevel.ERROR, LogCategory.FAUCET, name + " — gagal", msg)
                         .wallet(w.index, name, w.address).detail("Request", label, "Error", msg, "URL", config.faucetUrl())
                         .http(0, System.currentTimeMillis() - start));
@@ -436,6 +446,21 @@ public final class FaucetEngine extends Engine {
             progress.balanceCurrent = formatMicro(current);
             update(RunProgress.Phase.REQUESTING, requestLabel(name, r, capText) + (success ? " ✓" : ""));
             push();
+            if (success) {
+                consecutiveFailures = 0;
+            } else if (!oc.rateLimited) {
+                // 429 routes separately (probe of the next wallet / airplane cycle) and never counts here.
+                consecutiveFailures++;
+                if (FaucetPolicy.shouldSkipWallet(consecutiveFailures, maxConsecutiveFailures)) {
+                    progress.skipped++;
+                    emit(LogEntry.of(LogLevel.WARN, LogCategory.FAUCET,
+                            name + " gagal " + consecutiveFailures + " kali berturut-turut",
+                            "Auto next wallet — lanjut ke wallet berikutnya (batas: " + maxConsecutiveFailures + " kali gagal)")
+                            .wallet(w.index, name, w.address)
+                            .detail("Gagal berturut-turut", consecutiveFailures, "Batas", maxConsecutiveFailures));
+                    break; // the outer loop advances to the next wallet (loop/round handling unchanged)
+                }
+            }
             boolean last = FaucetPolicy.shouldRequestMore(current, balanceTarget, oc.requestsMade, requestsPerWallet);
             if (!last || oc.rateLimited) break;
             if (delayMs > 0 && !pauseSleep(delayMs)) break;

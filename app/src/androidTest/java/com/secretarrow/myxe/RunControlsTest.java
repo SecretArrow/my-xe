@@ -18,6 +18,7 @@ import org.junit.runner.RunWith;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
@@ -113,5 +114,28 @@ public class RunControlsTest extends BaseUiTest {
         eventually(() -> onView(allOf(withText(R.string.action_stop), isDisplayed())).perform(click()), 10000);
         waitFor(() -> !rm.isRunning(), 15000);
         eventually(() -> onView(allOf(withId(R.id.btn_start), isDisplayed())).check(matches(isEnabled())), 10000);
+    }
+
+    @Test
+    public void startDialogEmptyIndexStartsFromBeginning() {
+        Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        RunManager rm = RunManager.get(ctx);
+        createWallets(2);
+        tab(R.id.nav_faucet);
+        // Mulai on the FAUCET screen opens the start-index dialog first (Send starts directly);
+        // an empty input means "mulai dari awal".
+        onView(allOf(withId(R.id.btn_start), isDisplayed())).perform(click());
+        waitFor(() -> {
+            try {
+                onView(allOf(withId(R.id.et_start_index), isDisplayed())).check(matches(isDisplayed()));
+                return true;
+            } catch (AssertionError | RuntimeException notYet) {
+                return false;
+            }
+        }, 10000);
+        // The Mulai button on the screen behind the dialog matches the same text: scope to the dialog window.
+        eventually(() -> onView(allOf(withText(R.string.action_start), isDisplayed()))
+                .inRoot(isDialog()).perform(click()), 10000);
+        waitFor(rm::isRunning, 10000);
     }
 }

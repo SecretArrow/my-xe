@@ -95,10 +95,19 @@ public final class RunManager implements EngineListener {
 
     // ---- start / stop ----
 
-    /** Starts the faucet run. Returns false when a run is already active. */
+    /** Starts the faucet run from the beginning. Returns false when a run is already active. */
     public synchronized boolean startFaucet() {
+        return startFaucet(0);
+    }
+
+    /**
+     * Starts the faucet run from the given wallet index (the engine clamps it to [0, walletCount-1]).
+     * Applies only to a fresh start; the resume-after-kill path keeps its own persisted index.
+     * Returns false when a run is already active.
+     */
+    public synchronized boolean startFaucet(int startIndex) {
         if (isRunning()) return false;
-        return start(RunType.FAUCET, 0);
+        return start(RunType.FAUCET, Math.max(0, startIndex));
     }
 
     public synchronized boolean startSend() {

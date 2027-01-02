@@ -88,6 +88,10 @@
     <string name="faucet_stat_cycles">Siklus IP</string>
     <string name="faucet_stat_sent">Tx sukses</string>
     <string name="faucet_stat_skipped">Dilewati</string>
+    <string name="faucet_start_title">Mulai Faucet</string>
+    <string name="faucet_start_index_label">Mulai dari index wallet</string>
+    <string name="faucet_start_index_hint">Kosongkan untuk mulai dari awal</string>
+    <string name="faucet_start_index_error">Index 0–%1$d</string>
     <string name="faucet_config_title">Konfigurasi Faucet</string>
     <string name="faucet_requests">Request per wallet (0 = sampai rate limit)</string>
     <string name="faucet_delay">Jeda antar request (ms)</string>

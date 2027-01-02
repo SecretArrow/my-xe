@@ -16,6 +16,12 @@ Porting native Android (**Java murni**, tanpa Kotlin/JavaScript) dari tooling No
 - **Dompet**: buat banyak dompet sekaligus, impor dari file `wallets.json` (kompatibel dengan skrip Node & vault browser), impor dari recovery phrase 24 kata, ekspor ke JSON (Storage Access Framework). Format file identik dengan skrip asli (`recovery_phrase`, `seed_hex`, `encrypted_seed`, dst.).
 - **Faucet**: request N kali per wallet dengan jeda, menghormati rate limit (429).
 
+## Apa yang baru di 1.3.2
+
+- **Auto next wallet setelah gagal berulang**: opsi baru di Konfigurasi Faucet — "Auto next wallet setelah gagal (kali)". Jika wallet yang sama gagal berturut-turut mencapai batas (mis. "request timed out" berkali-kali), proses otomatis lanjut ke wallet berikutnya dan menandai wallet itu dilewati (muncul di ringkasan & notifikasi selesai). Isi 0 untuk menonaktifkan (default — wallet yang sama diulang terus). Kegagalan 429 (rate limit) tidak dihitung karena punya penanganan sendiri (probe wallet berikutnya / siklus airplane mode).
+- **Mulai faucet dari index tertentu**: tombol Mulai di layar Faucet kini menampilkan dialog input "Mulai dari index wallet"; kosongkan untuk mulai dari awal. Layar Send tidak berubah (langsung mulai tanpa dialog).
+- Catatan: log "request timed out after Nms" muncul karena nilai **Request timeout** di Setelan (default 15 detik) — naikkan nilainya bila node sering lambat menjawab.
+
 ## Apa yang baru di 1.3.1
 
 - **FAB Dompet satu tombol**: klik tombol mengapung di tab Dompet → bottom sheet **Tambah Dompet / Impor Dompet / Ekspor Dompet**. Impor memilih sumber (file JSON semua dompet, atau recovery phrase satu dompet); ekspor selalu **semua dompet sekaligus** (ekspor per-dompet pada tekan-lama dihapus).

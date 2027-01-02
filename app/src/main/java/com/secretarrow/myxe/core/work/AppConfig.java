@@ -71,6 +71,8 @@ public final class AppConfig {
     public boolean autoNextOnSuccess() { return sp.getBoolean("auto_next_on_success", false); }
     /** Max wall-clock seconds per faucet/send action; 0 = otomatis ({@link #ACTION_TIMEOUT_AUTO_SECONDS}). */
     public int actionMaxSeconds() { return sp.getInt("action_max_seconds", 0); }
+    /** Auto-next wallet setelah gagal berulang: skip ke wallet berikutnya setelah N gagal berturut-turut; 0 = nonaktif. */
+    public int maxConsecutiveFailures() { return sp.getInt("max_consecutive_failures", 0); }
 
     // ---- send ----
     public int sendCount() { return sp.getInt("send_count", 1); }

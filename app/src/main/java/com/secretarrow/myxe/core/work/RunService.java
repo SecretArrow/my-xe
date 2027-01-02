@@ -269,6 +269,7 @@ public final class RunService extends Service {
         try {
             String text = (p.type == RunType.FAUCET
                     ? "Sukses " + p.success + " · gagal " + p.failed + " · rate limit " + p.rateLimited + " · siklus IP " + p.cycles
+                        + (p.skipped > 0 ? " · dilewati " + p.skipped : "")
                     : "tx sukses " + p.success + " · gagal " + p.failed + " · dilewati " + p.skipped)
                     + " · " + p.endReason;
             Notification n = new NotificationCompat.Builder(this, CHANNEL_EVENTS)

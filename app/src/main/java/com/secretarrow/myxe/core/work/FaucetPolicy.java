@@ -52,6 +52,15 @@ public final class FaucetPolicy {
         return balanceTargetEnabled;
     }
 
+    /**
+     * Auto-next on repeated failures: true when the wallet must be skipped to the next one after
+     * {@code consecutiveFailures} consecutive (non-429) failures of the current wallet.
+     * {@code maxFailures} 0 (or negative) = nonaktif — repeat the same wallet forever.
+     */
+    public static boolean shouldSkipWallet(int consecutiveFailures, int maxFailures) {
+        return maxFailures > 0 && consecutiveFailures >= maxFailures;
+    }
+
     // ---- 429 classification ----
 
     /**

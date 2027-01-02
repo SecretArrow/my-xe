@@ -38,6 +38,22 @@ public class FaucetPolicyTest {
         assertFalse(FaucetPolicy.continueSameWalletAfterCycle(false)); // classic per-IP-per-wallet
     }
 
+    // ---- auto-next on consecutive failures ----
+
+    @Test public void skipWalletIsDisabledWhenMaxFailuresIsZero() {
+        assertFalse(FaucetPolicy.shouldSkipWallet(0, 0));
+        assertFalse(FaucetPolicy.shouldSkipWallet(5, 0));
+        assertFalse(FaucetPolicy.shouldSkipWallet(1_000_000, 0)); // 0 = nonaktif: repeat the same wallet forever
+    }
+
+    @Test public void skipWalletTriggersExactlyAtTheFailureLimit() {
+        assertFalse(FaucetPolicy.shouldSkipWallet(1, 3));
+        assertFalse(FaucetPolicy.shouldSkipWallet(2, 3));
+        assertTrue(FaucetPolicy.shouldSkipWallet(3, 3));   // tepat di batas
+        assertTrue(FaucetPolicy.shouldSkipWallet(10, 3));  // melewati batas
+        assertFalse(FaucetPolicy.shouldSkipWallet(-1, 3)); // defensive: counter is never negative
+    }
+
     @Test public void targetReachedIsSafeWithNullsAndZeroTargets() {
         assertFalse(FaucetPolicy.targetReached(BigInteger.ZERO, null));
         assertFalse(FaucetPolicy.targetReached(BigInteger.ZERO, BigInteger.ZERO));
